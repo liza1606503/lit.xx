@@ -1,8 +1,14 @@
 // Prisma schema for the educational platform "Слово и эпоха"
 // Литературный процесс 1940–1970-х годов
 
+// Edge-генератор для Cloudflare Workers: client-engine (WASM) вместо Rust-бинарника,
+// runtime=workerd — клиент собирается под Cloudflare Workers. Сборка через prisma generate
+// регенерирует клиент в src/generated/prisma (в .gitignore).
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client"
+  output     = "../src/generated/prisma"
+  engineType = "client"
+  runtime    = "workerd"
 }
 
 datasource db {

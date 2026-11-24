@@ -37,6 +37,15 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cloudflare (OpenNext для Cloudflare Workers)
+.open-next/
+.wrangler/
+.dev.vars
+cloudflare-env.d.ts
+
+# prisma edge-генератор (прод-клиент под workerd; регенерируется через prisma generate)
+src/generated/
+
 # временные файлы с секретами (никогда не коммитить)
 *.tmp
 .turso_db_*

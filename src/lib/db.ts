@@ -1,4 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+// Импорт из локально сгенерированного edge-клиента (engineType=client, runtime=workerd),
+// а не из @prisma/client — так Prisma не грузит Rust-бинарный query-engine и работает
+// на Cloudflare Workers (nodejs_compat).
+import { PrismaClient } from "../generated/prisma/client";
 import { PrismaLibSQL } from "@prisma/adapter-libsql";
 
 const globalForPrisma = globalThis as unknown as {
@@ -8,7 +11,8 @@ const globalForPrisma = globalThis as unknown as {
 // Подключение через libSQL driver adapter (работает и с локальным файлом, и с Turso).
 // - Локальная разработка: DATABASE_URL="file:./db/custom.db" (authToken не нужен).
 // - Продакшн (Turso): DATABASE_URL="libsql://<база>.turso.io", TURSO_AUTH_TOKEN="<токен>".
-// Через adapter Prisma не использует бинарный query-engine — подходит для serverless (Vercel).
+// Через adapter + engineType=client Prisma не грузит бинарный query-engine —
+// работает на Cloudflare Workers (nodejs_compat) и в serverless.
 function createPrismaClient(): PrismaClient {
   const url = process.env.DATABASE_URL;
   if (!url || url === "undefined") {
