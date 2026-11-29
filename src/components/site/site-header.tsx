@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { useCurrentUser } from "@/components/site/use-current-user";
+import { useDeviceProgress } from "@/lib/use-device-progress";
 import {
   IconFeed,
   IconContext,
@@ -13,13 +12,10 @@ import {
   IconTelegraph,
   IconNewspaper,
   IconUser,
-  IconLogout,
-  IconLogin,
   IconMenu,
   IconClose,
   IconTrophy,
 } from "@/components/site/sharp-icons";
-import { signOut } from "next-auth/react";
 
 const navItems = [
   { href: "/feed", label: "Лента", Icon: IconFeed },
@@ -31,7 +27,7 @@ const navItems = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, loading } = useCurrentUser();
+  const { profile } = useDeviceProgress();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isActive = (href: string) => {
@@ -79,7 +75,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        {/* Правая часть — пользователь */}
+        {/* Правая часть — рейтинг + устройство */}
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/leaderboard"
@@ -91,43 +87,22 @@ export function SiteHeader() {
             <IconTrophy size={14} />
             Рейтинг
           </Link>
-          {!loading && user ? (
-            <>
-              <Link
-                href="/profile"
-                className={cn(
-                  "flex items-center gap-2 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium transition-colors hover:border-primary",
-                  isActive("/profile") && "border-primary bg-secondary",
-                )}
-              >
-                <IconUser size={14} />
-                <span className="max-w-[120px] truncate">{user.name}</span>
-                <span className="tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
-                  {user.totalPoints}
-                </span>
-              </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 px-2"
-                onClick={() => signOut({ callbackUrl: "/" })}
-                aria-label="Выйти"
-              >
-                <IconLogout size={16} />
-              </Button>
-            </>
-          ) : !loading ? (
-            <Link
-              href="/auth/login"
-              className="flex items-center gap-1.5 bg-primary px-3 py-1.5 font-sans-ui text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              <IconLogin size={14} />
-              Войти
-            </Link>
-          ) : null}
+          <Link
+            href="/leaderboard"
+            className={cn(
+              "flex items-center gap-2 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium transition-colors hover:border-primary",
+              isActive("/leaderboard") && "border-primary bg-secondary",
+            )}
+          >
+            <IconUser size={14} />
+            <span className="max-w-[120px] truncate">{profile.name}</span>
+            <span className="tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
+              {profile.totalPoints}
+            </span>
+          </Link>
         </div>
 
-        {/* Мобильное меню */}
+        {/* Мобильное меню — кнопка */}
         <button
           className="flex h-9 w-9 items-center justify-center border border-primary bg-primary text-primary-foreground md:hidden"
           onClick={() => setMobileOpen((v) => !v)}
@@ -173,43 +148,19 @@ export function SiteHeader() {
                 )}
               >
                 <IconTrophy size={16} />
-                Рейтинг активности
+                Рейтинг
               </Link>
-              <div className="border border-border">
-                {!loading && user ? (
-                  <div className="grid grid-cols-2">
-                    <Link
-                      href="/profile"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2 border-r border-border px-3 py-2.5 font-sans-ui text-sm font-medium"
-                    >
-                      <IconUser size={16} />
-                      <span className="truncate">{user.name}</span>
-                    </Link>
-                    <button
-                      onClick={() => {
-                        setMobileOpen(false);
-                        signOut({ callbackUrl: "/" });
-                      }}
-                      className="flex items-center gap-2 px-3 py-2.5 font-sans-ui text-sm font-medium"
-                    >
-                      <IconLogout size={16} />
-                      Выйти
-                    </button>
-                  </div>
-                ) : (
-                  !loading && (
-                    <Link
-                      href="/auth/login"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2.5 font-sans-ui text-sm font-medium"
-                    >
-                      <IconLogin size={16} />
-                      Войти / Зарегистрироваться
-                    </Link>
-                  )
-                )}
-              </div>
+              <Link
+                href="/leaderboard"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-medium"
+              >
+                <IconUser size={16} />
+                <span className="truncate">{profile.name}</span>
+                <span className="ml-auto tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
+                  {profile.totalPoints} баллов
+                </span>
+              </Link>
             </div>
           </div>
         </nav>

@@ -19,11 +19,9 @@ const footerSections = [
     ],
   },
   {
-    title: "Аккаунт",
+    title: "Прогресс",
     links: [
-      { href: "/auth/login", label: "Войти" },
-      { href: "/auth/register", label: "Зарегистрироваться" },
-      { href: "/profile", label: "Профиль" },
+      { href: "/leaderboard", label: "Мой рейтинг" },
     ],
   },
 ];

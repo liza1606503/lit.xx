@@ -1,3 +1,0 @@
-# Кеширование статики Next.js на Cloudflare (требование OpenNext)
-/_next/static/*
-  Cache-Control: public,max-age=31536000,immutable

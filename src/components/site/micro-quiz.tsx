@@ -1,17 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { useCurrentUser } from "@/components/site/use-current-user";
+import { useDeviceProgress } from "@/lib/use-device-progress";
+import { submitQuizResult } from "@/lib/progress-store";
 import { getQuizForContent, type MicroQuiz } from "@/lib/quizzes";
 import {
   IconQuiz,
   IconCheck,
   IconArrowRight,
-  IconLogin,
-  IconSparkle,
 } from "@/components/site/sharp-icons";
 import { toast } from "sonner";
 
@@ -33,40 +32,22 @@ export function MicroQuiz({
   contentType,
   contentTitle,
 }: MicroQuizProps) {
-  const { user, loading } = useCurrentUser();
+  const { results, profile } = useDeviceProgress();
   const quiz: MicroQuiz = getQuizForContent(contentId, contentType);
   const [phase, setPhase] = useState<Phase>("intro");
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [savedResult, setSavedResult] = useState<SavedResult | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
-  // Загрузить существующий результат, если пользователь залогинен
-  useEffect(() => {
-    if (!user) {
-      setSavedResult(null);
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/quiz?contentType=${contentType}&contentId=${contentId}`, {
-      cache: "no-store",
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return;
-        if (data?.result) {
-          setSavedResult({
-            score: data.result.score,
-            totalQuestions: data.result.totalQuestions,
-          });
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [user, contentType, contentId]);
+  // Существующий результат по этому материалу — из локального хранилища.
+  const saved: SavedResult | null = (() => {
+    const found = results.find(
+      (r) => r.contentType === contentType && r.contentId === contentId,
+    );
+    return found
+      ? { score: found.score, totalQuestions: found.totalQuestions }
+      : null;
+  })();
 
   const start = () => {
     setPhase("in-progress");
@@ -88,45 +69,27 @@ export function MicroQuiz({
     0,
   );
 
-  const finish = async () => {
+  const finish = () => {
     setPhase("result");
 
-    if (!user) return;
+    const outcome = submitQuizResult({
+      contentType,
+      contentId,
+      contentTitle,
+      score,
+      totalQuestions: quiz.questions.length,
+    });
 
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/quiz", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contentType,
-          contentId,
-          contentTitle,
-          score,
-          totalQuestions: quiz.questions.length,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      if (data.updated) {
-        toast.success("Результат улучшен и сохранён в профиль");
-      } else if (data.noChange) {
-        toast.info("Предыдущий результат был лучше — он и остаётся");
-      } else {
-        toast.success("Результат сохранён в профиль");
-      }
-      setSavedResult({
-        score: data.result.score,
-        totalQuestions: data.result.totalQuestions,
-      });
-      setSavedMessage(
-        `Сохранено в профиль · всего баллов: ${user.totalPoints + score}`,
-      );
-    } catch {
-      toast.error("Не удалось сохранить результат");
-    } finally {
-      setSubmitting(false);
+    if (outcome.updated) {
+      toast.success("Результат улучшен и сохранён на этом устройстве");
+    } else if (outcome.noChange) {
+      toast.info("Предыдущий результат был лучше — он и остаётся");
+    } else {
+      toast.success("Результат сохранён на этом устройстве");
     }
+    setSavedMessage(
+      `Сохранено на этом устройстве · всего баллов: ${outcome.totalPoints}`,
+    );
   };
 
   const next = () => {
@@ -174,45 +137,20 @@ export function MicroQuiz({
           <div className="flex flex-col gap-4">
             <p className="font-serif text-base leading-relaxed text-foreground">
               Короткий тест по материалу — на {quiz.questions.length}{" "}
-              вопроса. За каждый правильный ответ — один балл в рейтинг
-              активности.
+              вопроса. За каждый правильный ответ — один балл в ваш рейтинг.
+              Прогресс сохраняется в этом браузере.
             </p>
 
-            {savedResult && (
+            {saved && (
               <div className="border border-border bg-secondary p-3">
                 <div className="font-sans-ui text-xs uppercase tracking-widest text-muted-foreground">
                   Ваш прошлый результат
                 </div>
                 <div className="mt-1 font-display text-xl text-primary">
-                  {savedResult.score} из {savedResult.totalQuestions}
+                  {saved.score} из {saved.totalQuestions}
                 </div>
               </div>
             )}
-
-            {loading ? (
-              <div className="h-10 w-40 animate-pulse bg-muted" />
-            ) : !user ? (
-              <div className="border border-dashed border-primary/40 bg-primary/5 p-4">
-                <p className="font-serif text-sm text-foreground">
-                  Чтобы результат попал в рейтинг,{" "}
-                  <Link
-                    href="/auth/register"
-                    className="font-bold text-primary underline underline-offset-2"
-                  >
-                    зарегистрируйтесь
-                  </Link>{" "}
-                  или{" "}
-                  <Link
-                    href="/auth/login"
-                    className="font-bold text-primary underline underline-offset-2"
-                  >
-                    войдите
-                  </Link>
-                  . Без аккаунта тоже можно пройти — просто баллы не
-                  сохранятся.
-                </p>
-              </div>
-            ) : null}
 
             <Button
               onClick={start}
@@ -355,43 +293,22 @@ export function MicroQuiz({
               })}
             </div>
 
-            {/* Сохранение / CTA */}
-            {!user ? (
-              <div className="border border-dashed border-primary bg-primary/5 p-4">
-                <div className="flex items-center gap-2 font-sans-ui text-xs uppercase tracking-widest text-primary">
-                  <IconSparkle size={14} />
-                  Хотите в рейтинг?
-                </div>
-                <p className="mt-1 font-serif text-sm text-foreground">
-                  Зарегистрируйтесь — и баллы за этот и следующие тесты
-                  будут сохраняться в вашем профиле.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Link
-                    href="/auth/register"
-                    className="flex items-center gap-1.5 bg-primary px-3 py-1.5 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground"
-                  >
-                    <IconLogin size={14} />
-                    Зарегистрироваться
-                  </Link>
-                  <Link
-                    href="/auth/login"
-                    className="border border-primary px-3 py-1.5 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary"
-                  >
-                    Войти
-                  </Link>
-                </div>
-              </div>
-            ) : submitting ? (
-              <div className="font-sans-ui text-sm text-muted-foreground">
-                Сохраняем результат…
-              </div>
-            ) : savedMessage ? (
+            {/* Статус сохранения */}
+            {savedMessage ? (
               <div className="flex items-center gap-2 border border-primary/40 bg-secondary p-3 font-sans-ui text-xs uppercase tracking-widest text-primary">
                 <IconCheck size={14} />
                 {savedMessage}
               </div>
             ) : null}
+
+            {profile.totalPoints > 0 && (
+              <Link
+                href="/leaderboard"
+                className="w-fit font-sans-ui text-xs font-bold uppercase tracking-widest text-primary underline underline-offset-2"
+              >
+                Смотреть мой рейтинг →
+              </Link>
+            )}
 
             <Button
               onClick={restart}

@@ -1,16 +1,27 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // OpenNext для Cloudflare Workers сам собирает .open-next/ — standalone-вывод не нужен.
+  // Полностью статическая сборка для GitHub Pages.
+  // Сайт живет по адресу https://liza1606503.github.io/lit.xx/
+  output: "export",
+
+  // Проектный сайт github.io/lit.xx/ — все внутренние пути префиксятся /lit.xx.
+  // Next.js сам подставляет basePath в <Link>, next/router и статику.
+  basePath: "/lit.xx",
+
+  // GitHub Pages требует index.html в каждой папке маршрута (/feed/index.html и т.д.).
+  trailingSlash: true,
+
+  // next/image в приложении не используется; оптимизация отключена
+  // (на GitHub Pages нет серверной обработки изображений и sharp не нужен).
+  images: {
+    unoptimized: true,
+  },
+
   typescript: {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
-  // На Cloudflare Workers нет нативного биндинга sharp; next/image в приложении
-  // не используется, поэтому оптимизация отключена (иначе сборка пытается грузить sharp).
-  images: {
-    unoptimized: true,
-  },
 };
 
 export default nextConfig;
