@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
+import { AuthModal } from "@/components/site/auth-modal";
 
 // Единый строгий нейтральный гротеск — без засечек, без декоративности.
 // Весовая иерархия вместо разных семейств: 700 — заголовки, 400 — текст, 500 — UI.
@@ -56,6 +57,7 @@ export default function RootLayout({
         </div>
         <Toaster />
         <SonnerToaster />
+        <AuthModal />
       </body>
     </html>
   );

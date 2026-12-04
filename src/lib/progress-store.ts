@@ -1,8 +1,9 @@
 // Рейтинг пользователя: локальный реактивный кеш + Supabase как источник истины.
 //
-// Гость (входа не было):
-//   данные — в localStorage этого браузера (ключи sle_*), тесты гостям
-//   недоступны, поэтому запись здесь оставлена на случай будущих сценариев.
+// Гость:
+//   тесты закрыты плашкой, данных у гостя нет — снапшот нулевой. Наследие
+//   старой «устройственной» механики (ключи sle_* в localStorage) вычищается
+//   при входе и выходе.
 //
 // Авторизованный пользователь:
 //   любое изменение рейтинга (результат микро-теста) — сохраняется в БД:
@@ -35,6 +36,8 @@ export interface TestResultRecord {
 
 export interface DeviceProfile {
   deviceId: string;
+  /** логин для входа (из profiles.login) */
+  login: string;
   name: string;
   totalPoints: number;
   testsPassed: number;
@@ -58,25 +61,21 @@ export interface ProgressSnapshot {
 
 const DEFAULT_NAME = "Читатель";
 
-// гостевые ключи (наследие локального рейтинга)
-const GUEST_DEVICE_KEY = "sle_device";
-const GUEST_DEVICE_ID_KEY = "sle_device_id";
-const GUEST_RESULTS_KEY = "sle_results";
-
-// авторизованные ключи — на пользователя: без «протекания» между аккаунтами
+// ключи кеша на пользователя — v2: старые ключи sle_* предыдущей механики
+// намеренно несовместимы и вычищаются при входе/выходе
 function authProfileKey(uid: string) {
-  return `sle_auth_profile_${uid}`;
+  return `sle2_profile_${uid}`;
 }
 function authResultsKey(uid: string) {
-  return `sle_auth_results_${uid}`;
+  return `sle2_results_${uid}`;
 }
 function authQueueKey(uid: string) {
-  return `sle_auth_queue_${uid}`;
+  return `sle2_queue_${uid}`;
 }
 
 const SSR_SNAPSHOT: ProgressSnapshot = {
   mode: "guest",
-  profile: { deviceId: "", name: DEFAULT_NAME, totalPoints: 0, testsPassed: 0 },
+  profile: { deviceId: "", login: "", name: DEFAULT_NAME, totalPoints: 0, testsPassed: 0 },
   results: [],
   sync: { pending: 0, syncError: false, loading: false },
 };
@@ -142,24 +141,9 @@ function removeKey(key: string): void {
   }
 }
 
-function ensureGuestDeviceId(): string {
-  try {
-    const existing = localStorage.getItem(GUEST_DEVICE_ID_KEY);
-    if (existing) return existing;
-    const id =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `dev-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(GUEST_DEVICE_ID_KEY, id);
-    return id;
-  } catch {
-    return "";
-  }
-}
-
+/** Вычистить из браузера наследие старой «устройственной» механики. */
 function clearGuestStorage(): void {
-  removeKey(GUEST_DEVICE_KEY);
-  removeKey(GUEST_RESULTS_KEY);
+  for (const key of ["sle_device", "sle_device_id", "sle_results"]) removeKey(key);
 }
 
 // ============ Очередь недоставленных результатов ============
@@ -236,6 +220,7 @@ function applyServerTotals(
   const cached = readJson<Partial<DeviceProfile>>(authProfileKey(uid)) ?? {};
   const nextProfile: DeviceProfile = {
     deviceId: uid,
+    login: cached.login ?? "",
     name: cached.name ?? DEFAULT_NAME,
     totalPoints: Number(data.total_points) || 0,
     testsPassed: Number(data.tests_passed) || 0,
@@ -247,6 +232,7 @@ function applyServerTotals(
 // ============ Загрузка данных пользователя из БД ============
 
 interface ProfileRow {
+  login: string | null;
   display_name: string | null;
   total_points: number | null;
   tests_passed: number | null;
@@ -274,7 +260,7 @@ function mapResultRow(row: ResultRow): TestResultRecord {
   };
 }
 
-async function loadFromServer(uid: string): Promise<void> {
+async function loadFromServer(uid: string, attempt = 0): Promise<void> {
   const sb = getSupabase();
   if (!sb) {
     patchSnapshot({ sync: { ...snapshot.sync, loading: false } });
@@ -285,7 +271,7 @@ async function loadFromServer(uid: string): Promise<void> {
   const [profileRes, resultsRes] = await Promise.all([
     sb
       .from("profiles")
-      .select("display_name, total_points, tests_passed")
+      .select("login, display_name, total_points, tests_passed")
       .eq("id", uid)
       .maybeSingle(),
     sb
@@ -298,6 +284,16 @@ async function loadFromServer(uid: string): Promise<void> {
   // пока грузили — пользователь сменился (выход/другой аккаунт): выбрасываем
   if (currentUid !== uid || seq !== loadSeq) return;
 
+  const prof = (profileRes.data ?? null) as ProfileRow | null;
+
+  // Сразу после регистрации профиль мог ещё «доезжать» до базы — даём ему
+  // время и перечитываем. Если пользователь сменился — выходим.
+  if (!prof && profileRes.error === null && attempt < 3) {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    if (currentUid === uid) return loadFromServer(uid, attempt + 1);
+    return;
+  }
+
   if (profileRes.error || resultsRes.error) {
     patchSnapshot({
       sync: { ...snapshot.sync, loading: false, syncError: true },
@@ -305,11 +301,11 @@ async function loadFromServer(uid: string): Promise<void> {
     return;
   }
 
-  const prof = (profileRes.data ?? null) as ProfileRow | null;
   const rows = (resultsRes.data ?? []) as ResultRow[];
 
   const profile: DeviceProfile = {
     deviceId: uid,
+    login: prof?.login?.trim() || "",
     name: prof?.display_name?.trim() || DEFAULT_NAME,
     totalPoints: Number(prof?.total_points) || 0,
     testsPassed: Number(prof?.tests_passed) || 0,
@@ -346,6 +342,7 @@ onSignedIn((uid) => {
     mode: "auth",
     profile: {
       deviceId: uid,
+      login: cachedProfile?.login?.trim() || "",
       name: cachedProfile?.name?.trim() || DEFAULT_NAME,
       totalPoints: Number(cachedProfile?.totalPoints) || 0,
       testsPassed: Number(cachedProfile?.testsPassed) || 0,
@@ -364,7 +361,7 @@ onSignedOut(() => {
   clearGuestStorage();
   setSnapshot({
     mode: "guest",
-    profile: { deviceId: "", name: DEFAULT_NAME, totalPoints: 0, testsPassed: 0 },
+    profile: { deviceId: "", login: "", name: DEFAULT_NAME, totalPoints: 0, testsPassed: 0 },
     results: [],
     sync: { pending: 0, syncError: false, loading: false },
   });
@@ -422,26 +419,10 @@ export function submitQuizResult(input: SubmitInput): SubmitResult {
     (r) => r.contentType === input.contentType && r.contentId === input.contentId,
   );
 
-  // ---- гость: только локально (тесты гостям закрыты, ветка на будущее) ----
+  // ---- гость: до этой ветки дойти не должно (тесты закрыты плашкой);
+  // оставляем безопасный ответ без мутации состояния ----
   if (current.mode !== "auth" || !currentUid) {
-    if (existingIdx >= 0) {
-      const existing = results[existingIdx];
-      if (input.score > existing.score) {
-        const delta = input.score - existing.score;
-        const updated: TestResultRecord = { ...existing, score: input.score, totalQuestions: input.totalQuestions, contentTitle: input.contentTitle, completedAt: new Date().toISOString() };
-        const nextResults = results.slice();
-        nextResults[existingIdx] = updated;
-        const totalPoints = profile.totalPoints + delta;
-        setSnapshot({
-          ...current,
-          results: nextResults,
-          profile: { ...profile, totalPoints },
-        });
-        return { result: updated, updated: true, noChange: false, totalPoints, syncedToDb: false };
-      }
-      return { result: existing, updated: false, noChange: true, totalPoints: profile.totalPoints, syncedToDb: false };
-    }
-    const record: TestResultRecord = {
+    const stub: TestResultRecord = {
       id: newId(),
       contentType: input.contentType,
       contentId: input.contentId,
@@ -450,13 +431,7 @@ export function submitQuizResult(input: SubmitInput): SubmitResult {
       totalQuestions: input.totalQuestions,
       completedAt: new Date().toISOString(),
     };
-    const totalPoints = profile.totalPoints + input.score;
-    setSnapshot({
-      ...current,
-      results: [...results, record],
-      profile: { ...profile, totalPoints, testsPassed: profile.testsPassed + 1 },
-    });
-    return { result: record, updated: false, noChange: false, totalPoints, syncedToDb: false };
+    return { result: stub, updated: false, noChange: true, totalPoints: profile.totalPoints, syncedToDb: false };
   }
 
   // ---- авторизованный: оптимистично локально + очередь на отправку в БД ----
@@ -552,8 +527,8 @@ function newId(): string {
 }
 
 /**
- * Сменить отображаемое имя. Авторизованным — пишем в БД (profiles.display_name),
- * для гостя — локально. Возвращает ошибку, если БД недоступна.
+ * Сменить отображаемое имя — пишем в БД (profiles.display_name).
+ * Возвращает ошибку, если БД недоступна.
  */
 export async function saveDisplayName(
   name: string,
@@ -585,10 +560,7 @@ export async function saveDisplayName(
     return { ok: true };
   }
 
-  // гость: локально (в интерфейсе сейчас недоступно, оставлено для совместимости)
-  const nextProfile: DeviceProfile = { ...snapshot.profile, name: trimmed };
-  setSnapshot({ ...snapshot, profile: nextProfile });
-  return { ok: true };
+  return { ok: false, error: "Сохранение имени доступно только после входа." };
 }
 
 /** Ручная повторная отправка недоставленных результатов (кнопка на странице рейтинга). */

@@ -35,27 +35,11 @@ export function getSupabase(): SupabaseClient | null {
         // сессия живёт в localStorage, токен сам продлевается
         persistSession: true,
         autoRefreshToken: true,
-        // подтверждение почты / OAuth возвращают на сайт с ?code=... —
-        // клиент сам обменяет код на сессию (PKCE)
-        detectSessionInUrl: true,
-        flowType: "pkce",
+        // редиректов с кодом в URL больше нет (регистрация мгновенная,
+        // без писем и внешних провайдеров) — парсить URL не нужно
+        detectSessionInUrl: false,
       },
     });
   }
   return client;
-}
-
-/**
- * Базовый адрес сайта. При статическом экспорте basePath из next.config.ts
- * ("/lit.xx") не подставляется в window.location автоматически, поэтому
- * адреса для редиректов собираем вручную.
- */
-export function siteOrigin(): string {
-  if (typeof window === "undefined") return "";
-  return window.location.origin;
-}
-
-/** Полный URL страницы обработки подтверждения почты / OAuth-редиректа. */
-export function authCallbackUrl(): string {
-  return `${siteOrigin()}/lit.xx/auth/callback/`;
 }

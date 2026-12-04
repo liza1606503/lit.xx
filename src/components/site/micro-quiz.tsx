@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useDeviceProgress } from "@/lib/use-device-progress";
 import { submitQuizResult } from "@/lib/progress-store";
 import { useAuth, SUPABASE_CONFIGURED } from "@/lib/auth-store";
+import { AuthGatePlate } from "@/components/site/auth-plate";
 import { getQuizForContent, type MicroQuiz } from "@/lib/quizzes";
 import {
   IconQuiz,
   IconCheck,
   IconArrowRight,
-  IconLogin,
 } from "@/components/site/sharp-icons";
 import { toast } from "sonner";
 
@@ -115,6 +115,54 @@ export function MicroQuiz({
 
   const currentQuestion = quiz.questions[currentIdx];
 
+  // Гость: вместо теста — плашка «Для прохождения тестов необходимо ВОЙТИ»,
+  // клик по ней открывает модалку входа/регистрации.
+  if (!canTake) {
+    if (auth.status === "loading") {
+      return (
+        <section
+          className="mt-8 border border-primary bg-card"
+          aria-label="Микро-тест"
+        >
+          <div className="flex items-center gap-2 border-b border-primary bg-primary/5 px-5 py-3">
+            <IconQuiz size={18} className="text-primary" />
+            <h3 className="font-sans-ui text-sm font-bold uppercase tracking-widest text-primary">
+              Микро-тест
+            </h3>
+          </div>
+          <div className="p-5">
+            <p className="font-sans-ui text-xs uppercase tracking-widest text-muted-foreground">
+              Проверяем вход…
+            </p>
+          </div>
+        </section>
+      );
+    }
+
+    return (
+      <section
+        className="mt-8 border border-primary bg-card"
+        aria-label="Микро-тест"
+      >
+        <div className="flex items-center justify-between border-b border-primary bg-primary/5 px-5 py-3">
+          <div className="flex items-center gap-2">
+            <IconQuiz size={18} className="text-primary" />
+            <h3 className="font-sans-ui text-sm font-bold uppercase tracking-widest text-primary">
+              Микро-тест
+            </h3>
+          </div>
+          <span className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
+            {quiz.questions.length} вопроса · {quiz.questions.length} балл
+            {quiz.questions.length > 1 ? "а" : ""}
+          </span>
+        </div>
+        <div className="p-5">
+          <AuthGatePlate />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className="mt-8 border border-primary bg-card"
@@ -139,31 +187,7 @@ export function MicroQuiz({
 
       <div className="p-5">
         {/* INTRO */}
-        {phase === "intro" && !canTake && (
-          <div className="flex flex-col gap-4">
-            <p className="font-serif text-base leading-relaxed text-foreground">
-              Короткий тест по материалу — на {quiz.questions.length}{" "}
-              вопроса. За каждый правильный ответ — один балл в ваш рейтинг.
-            </p>
-            <div className="border border-primary/40 bg-secondary p-4">
-              <p className="font-serif text-sm text-foreground">
-                Тесты доступны после входа: так баллы сохраняются в аккаунте и
-                видны с любого устройства — и попадают в общий рейтинг
-                читателей.
-              </p>
-              <Link
-                href="/leaderboard"
-                className="mt-3 inline-flex items-center gap-2 bg-primary px-4 py-2 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground"
-              >
-                <IconLogin size={14} />
-                Войти или создать аккаунт
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* INTRO */}
-        {phase === "intro" && canTake && (
+        {phase === "intro" && (
           <div className="flex flex-col gap-4">
             <p className="font-serif text-base leading-relaxed text-foreground">
               Короткий тест по материалу — на {quiz.questions.length}{" "}

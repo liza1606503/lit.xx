@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useDeviceProgress } from "@/lib/use-device-progress";
-import { useAuth, SUPABASE_CONFIGURED } from "@/lib/auth-store";
+import { toast } from "sonner";
+import { useAuth, signOutUser, SUPABASE_CONFIGURED } from "@/lib/auth-store";
+import { openAuthModal } from "@/components/site/auth-modal";
 import {
   IconFeed,
   IconContext,
@@ -17,6 +19,7 @@ import {
   IconClose,
   IconTrophy,
   IconLogin,
+  IconLogout,
 } from "@/components/site/sharp-icons";
 
 const navItems = [
@@ -34,6 +37,11 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAuthed = SUPABASE_CONFIGURED && auth.status === "authenticated";
+
+  const onSignOut = async () => {
+    await signOutUser();
+    toast.info("Вы вышли из аккаунта");
+  };
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -93,29 +101,38 @@ export function SiteHeader() {
             Рейтинг
           </Link>
           {isAuthed ? (
-            <Link
-              href="/leaderboard"
-              className={cn(
-                "flex items-center gap-2 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium transition-colors hover:border-primary",
-                isActive("/leaderboard") && "border-primary bg-secondary",
-              )}
-            >
-              <IconUser size={14} />
-              <span className="max-w-[120px] truncate">{profile.name}</span>
-              <span className="tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
-                {profile.totalPoints}
-              </span>
-            </Link>
+            <>
+              <Link
+                href="/leaderboard"
+                className={cn(
+                  "flex items-center gap-2 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium transition-colors hover:border-primary",
+                  isActive("/leaderboard") && "border-primary bg-secondary",
+                )}
+              >
+                <IconUser size={14} />
+                <span className="max-w-[120px] truncate">{profile.name}</span>
+                <span className="tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
+                  {profile.totalPoints}
+                </span>
+              </Link>
+              <button
+                onClick={onSignOut}
+                title="Выйти из аккаунта"
+                aria-label="Выйти из аккаунта"
+                className="flex items-center gap-1.5 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <IconLogout size={14} />
+                Выйти
+              </button>
+            </>
           ) : (
-            <Link
-              href="/leaderboard"
-              className={cn(
-                "flex items-center gap-2 bg-primary px-3 py-1.5 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:opacity-90",
-              )}
+            <button
+              onClick={() => openAuthModal("signin")}
+              className="flex items-center gap-2 bg-primary px-3 py-1.5 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:opacity-90"
             >
               <IconLogin size={14} />
               Войти
-            </Link>
+            </button>
           )}
         </div>
 
@@ -168,26 +185,40 @@ export function SiteHeader() {
                 Рейтинг
               </Link>
               {isAuthed ? (
-                <Link
-                  href="/leaderboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-medium"
-                >
-                  <IconUser size={16} />
-                  <span className="truncate">{profile.name}</span>
-                  <span className="ml-auto tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
-                    {profile.totalPoints} баллов
-                  </span>
-                </Link>
+                <>
+                  <Link
+                    href="/leaderboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 border border-b-0 border-border px-3 py-2.5 font-sans-ui text-sm font-medium"
+                  >
+                    <IconUser size={16} />
+                    <span className="truncate">{profile.name}</span>
+                    <span className="ml-auto tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
+                      {profile.totalPoints} баллов
+                    </span>
+                  </Link>
+                  <button
+                    onClick={() => {
+                      setMobileOpen(false);
+                      void onSignOut();
+                    }}
+                    className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-medium text-muted-foreground"
+                  >
+                    <IconLogout size={16} />
+                    Выйти из аккаунта
+                  </button>
+                </>
               ) : (
-                <Link
-                  href="/leaderboard"
-                  onClick={() => setMobileOpen(false)}
+                <button
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openAuthModal("signin");
+                  }}
                   className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-bold uppercase tracking-widest"
                 >
                   <IconLogin size={16} />
                   Войти или создать аккаунт
-                </Link>
+                </button>
               )}
             </div>
           </div>

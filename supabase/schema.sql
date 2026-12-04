@@ -5,18 +5,26 @@
 --         → Run. Скрипт идемпотентный: можно запускать повторно, он ничего
 --         не сломает (IF NOT EXISTS / DROP IF EXISTS / CREATE OR REPLACE).
 --
+-- Аккаунт = логин + пароль + отображаемое имя. Почты у аккаунта нет:
+-- регистрация и вход идут по логину, подтверждения и письма отключены
+-- (в Auth-конфигурации проекта включён mailer_autoconfirm). Внутри
+-- Supabase Auth логин превращается в синтетический адрес
+--   <hex(логин)>@users.lit-xx.app
+-- (UTF-8 байты логина в hex — всегда ASCII, проходит проверку формата
+-- почты для любых логинов, включая кириллицу). Пользователь этот адрес
+-- никогда не видит. Пароли Supabase хранит сам (bcrypt в auth.users) —
+-- в открытом виде их нет нигде.
+--
 -- Состав:
---   1. profiles         — публичный профиль: ник, баллы, счётчик тестов
+--   1. profiles         — публичный профиль: логин, ник, баллы, счётчик тестов
 --   2. test_results     — история пройденных микро-тестов (1 строка на
 --                         материал пользователя: уникальность + лучший балл)
---   3. Триггер на auth.users — создаёт профиль при регистрации
+--   3. Триггер на auth.users — создаёт профиль при регистрации (страховка:
+--                         клиент дополнительно досоздаёт профиль сам)
 --   4. record_test_result() — единственная точка записи результата теста:
 --                         считает дельту баллов атомарно на сервере
 --   5. RLS-политики     — читать можно всем (для общего рейтинга),
---                         менять свой профиль и свои результаты — только себе
---
--- Пароли Supabase хранит сам (bcrypt в auth.users) — нам для этого ничего
--- делать не нужно, пароль в открытом виде не хранится нигде.
+--                         менять своё имя и результаты — только себе
 -- ============================================================================
 
 
@@ -26,6 +34,7 @@
 
 create table if not exists public.profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
+  login         text not null unique,
   display_name  text not null default 'Читатель'
                 check (char_length(btrim(display_name)) between 1 and 40),
   total_points  integer not null default 0 check (total_points >= 0),
@@ -35,7 +44,18 @@ create table if not exists public.profiles (
 );
 
 comment on table public.profiles is
-  'Публичный профиль: отображаемое имя и рейтинг. id = auth.users.id.';
+  'Публичный профиль: логин для входа, отображаемое имя и рейтинг. id = auth.users.id.';
+
+-- если таблица создана до столбца login — добавляем
+alter table public.profiles add column if not exists login text;
+update public.profiles set login = 'legacy-' || left(id::text, 8) where login is null;
+alter table public.profiles alter column login set not null;
+do $$
+begin
+  alter table public.profiles add constraint profiles_login_key unique (login);
+exception
+  when duplicate_object then null; -- ограничение уже есть
+end $$;
 
 
 -- ----------------------------------------------------------------------------
@@ -84,8 +104,10 @@ create trigger profiles_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- 3.2. Создание профиля при регистрации пользователя.
---      Стартовый ник: имя Google-аккаунта (full_name), иначе часть email
---      до @. Ник можно поменять в любой момент на странице рейтинга.
+--      Логин и имя приходят из метаданных регистрации (options.data у
+--      signUp). Это страховка: клиент после регистрации дополнительно
+--      гарантирует профиль через upsert, а record_test_result() умеет
+--      досоздать профиль на месте.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -93,12 +115,17 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, display_name)
+  insert into public.profiles (id, login, display_name)
   values (
     new.id,
     coalesce(
-      nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
-      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+      nullif(btrim(new.raw_user_meta_data ->> 'login'), ''),
+      left(split_part(coalesce(new.email, ''), '@', 1), 20),
+      'user-' || left(new.id::text, 8)
+    ),
+    coalesce(
+      nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
+      nullif(btrim(new.raw_user_meta_data ->> 'login'), ''),
       'Читатель'
     )
   )
@@ -116,7 +143,7 @@ create trigger on_auth_user_created
 -- ----------------------------------------------------------------------------
 -- 4. Запись результата теста — единственная точка входа для баллов.
 --
---    Логика зеркалит ту, что раньше была в браузере:
+--    Логика:
 --      • материал пройден впервые  → +score баллов, +1 тест;
 --      • повторно, но лучше старого → +(разница), счётчик тестов не растёт;
 --      • повторно, хуже или равно   → ничего не меняется.
@@ -126,7 +153,7 @@ create trigger on_auth_user_created
 -- ----------------------------------------------------------------------------
 
 -- 4.0. Удалить ВСЕ прежние версии функции (в т.ч. возможные старые
---      перегрузки от прошлой версии сайта), затем создать заново одну.
+--      перегрузки), затем создать заново одну.
 do $$
 declare r record;
 begin
@@ -169,8 +196,23 @@ begin
     raise exception 'INVALID_SCORE: score должен быть в диапазоне 0..total_questions';
   end if;
 
-  -- если пользователь создан до установки этого скрипта, профиля может не быть
-  insert into public.profiles (id) values (v_user) on conflict (id) do nothing;
+  -- профиль мог не создаться триггером (задержка записи пользователя) —
+  -- досоздаём его из метаданных auth.users
+  insert into public.profiles (id, login, display_name)
+  select u.id,
+         coalesce(
+           nullif(btrim(u.raw_user_meta_data ->> 'login'), ''),
+           left(split_part(coalesce(u.email, ''), '@', 1), 20),
+           'user-' || left(u.id::text, 8)
+         ),
+         coalesce(
+           nullif(btrim(u.raw_user_meta_data ->> 'display_name'), ''),
+           nullif(btrim(u.raw_user_meta_data ->> 'login'), ''),
+           'Читатель'
+         )
+  from auth.users u
+  where u.id = v_user
+  on conflict (id) do nothing;
 
   select tr.score into v_old_score
   from public.test_results tr
@@ -255,23 +297,31 @@ grant insert, update, delete on table public.profiles     to service_role;
 grant insert, update, delete on table public.test_results to service_role;
 
 -- 5.1. profiles: читать можно всем (общий рейтинг доступен и гостям) —
---      в таблице нет ничего секретного, email хранится в auth.users.
+--      в таблице нет ничего секретного, пароли и служебные данные — в auth.users.
 drop policy if exists "profiles_select_all" on public.profiles;
 create policy "profiles_select_all"
   on public.profiles for select
   using (true);
 
---      свой профиль можно менять только себе
+--      свой профиль можно вставить только себе (досоздание после
+--      регистрации) и поменять только себе
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+  on public.profiles for insert to authenticated
+  with check (auth.uid() = id);
+
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own"
   on public.profiles for update
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
---      страховка: разрешаем менять только столбец display_name.
---      Даже найдя форму, нельзя вручную выставить себе total_points.
-revoke update, insert, delete on table public.profiles from anon, authenticated;
-grant update (display_name) on table public.profiles to authenticated;
+--      страховка на уровне колонок: менять можно только display_name
+--      и вставлять только id/login/display_name. Даже найдя форму, нельзя
+--      вручную выставить себе total_points или чужой login.
+revoke insert, update, delete on table public.profiles from anon, authenticated;
+grant insert (id, login, display_name) on table public.profiles to authenticated;
+grant update (display_name)            on table public.profiles to authenticated;
 
 -- 5.2. test_results: каждый видит только свою историю.
 --      Запись — строго через record_test_result(): прямой INSERT/UPDATE
@@ -285,5 +335,6 @@ revoke insert, update, delete on table public.test_results from anon, authentica
 
 -- ----------------------------------------------------------------------------
 -- Готово. Проверка в SQL Editor:
---   select * from public.profiles limit 5;
+--   select login, display_name, total_points, tests_passed
+--   from public.profiles order by total_points desc limit 10;
 -- ----------------------------------------------------------------------------

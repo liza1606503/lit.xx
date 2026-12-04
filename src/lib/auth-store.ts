@@ -1,19 +1,22 @@
-// Состояние аутентификации Supabase — аналог того, что раньше делал NextAuth.
-// Паттерн тот же, что у progress-store: модульное хранилище + useSyncExternalStore.
+// Состояние аутентификации Supabase — паттерн тот же, что у progress-store:
+// модульное хранилище + useSyncExternalStore.
+//
+// Аккаунт = логин + пароль + отображаемое имя. Почты нет: Supabase Auth
+// работает с синтетическим адресом вида <hex(логин)>@users.lit-xx.app —
+// пользователю он никогда не показывается, письма не отправляются
+// (в проекте включена мгновенная регистрация: mailer_autoconfirm).
+// Пароли Supabase хранит сам в виде bcrypt-хэшей в auth.users — в открытом
+// виде их нет нигде.
 //
 // Статусы:
 //   loading        — сессия ещё проверяется (первый кадр, в том числе SSR)
 //   unconfigured   — ключи Supabase не заданы (сайт работает, но без входа)
 //   guest          — гость: входа не было
 //   authenticated  — есть валидная сессия
-//
-// Сюда же собраны все действия: вход по паролю, регистрация (сразу со входом —
-// подтверждение почты в нашем сценарии выключено), вход через Google,
-// сброс пароля, выход. Ошибки переводятся на русский.
 
 import { useSyncExternalStore, useEffect } from "react";
-import type { AuthError } from "@supabase/supabase-js";
-import { getSupabase, authCallbackUrl, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
+import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
+import { getSupabase, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
 
 // удобный реэкспорт: потребители флага настроенности обычно уже импортируют
 // что-то ещё из auth-store
@@ -24,17 +27,9 @@ export type AuthStatus = "loading" | "unconfigured" | "guest" | "authenticated";
 export interface AuthState {
   status: AuthStatus;
   userId: string | null;
-  email: string | null;
-  /** Переход по ссылке «восстановление пароля» — показать форму нового пароля. */
-  recoveryMode: boolean;
 }
 
-const SSR_STATE: AuthState = {
-  status: "loading",
-  userId: null,
-  email: null,
-  recoveryMode: false,
-};
+const SSR_STATE: AuthState = { status: "loading", userId: null };
 
 let state: AuthState = SSR_STATE;
 let initialized = false;
@@ -100,13 +95,7 @@ export function initAuth(): void {
     if (user && (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED")) {
       const isNew = lastUserId !== user.id;
       lastUserId = user.id;
-      setState({
-        status: "authenticated",
-        userId: user.id,
-        email: user.email ?? null,
-        // после установки нового пароля выходим из режима восстановления
-        ...(event === "USER_UPDATED" ? { recoveryMode: false } : null),
-      });
+      setState({ status: "authenticated", userId: user.id });
       if (isNew) {
         for (const cb of signedInCbs) cb(user.id);
       }
@@ -116,22 +105,44 @@ export function initAuth(): void {
     if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !user)) {
       const wasAuth = lastUserId !== null;
       lastUserId = null;
-      setState({ status: "guest", userId: null, email: null, recoveryMode: false });
+      setState({ status: "guest", userId: null });
       if (wasAuth) {
         for (const cb of signedOutCbs) cb();
       }
       return;
     }
-
-    if (event === "PASSWORD_RECOVERY") {
-      setState({ recoveryMode: true });
-    }
   });
   // INITIAL_SESSION придёт сразу после подписки — отдельно getSession не нужен
 }
 
-export function clearRecoveryMode(): void {
-  if (state.recoveryMode) setState({ recoveryMode: false });
+// ============ Логин: правила и синтетический адрес почты ============
+
+/**
+ * Логин: 3–20 символов — буквы (латиница/кириллица), цифры, точка, дефис
+ * и подчёркивание. Храним и сравниваем в нижнем регистре: «Иван» и «иван» —
+ * один и тот же логин.
+ */
+const LOGIN_RE = /^[a-zа-яё0-9._-]{3,20}$/i;
+
+/** Привести логин к каноническому виду (trim + нижний регистр). */
+export function normalizeLogin(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+/** true, если логин подходит под правила сайта. */
+export function isValidLogin(login: string): boolean {
+  return LOGIN_RE.test(normalizeLogin(login));
+}
+
+/**
+ * Синтетический адрес почты для Supabase Auth: UTF-8 байты логина в hex.
+ * Hex всегда ASCII, поэтому проходит проверку формата почты для любых
+ * логинов, включая кириллицу. Отображается пользователю только логин.
+ */
+function loginToEmail(login: string): string {
+  const bytes = new TextEncoder().encode(normalizeLogin(login));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex}@users.lit-xx.app`;
 }
 
 // ============ Перевод ошибок Supabase на русский ============
@@ -142,25 +153,21 @@ function mapAuthError(error: AuthError | null | undefined, fallback: string): st
   const msg = error.message ?? "";
 
   if (code === "invalid_credentials" || /invalid login credentials/i.test(msg)) {
-    return "Неверная почта или пароль.";
+    return "Неверный логин или пароль.";
+  }
+  if (code === "user_already_exists" || code === "email_exists" || /already (registered|exists)/i.test(msg)) {
+    return "Такой логин уже занят — попробуйте другой или войдите под ним.";
   }
   if (code === "email_not_confirmed" || /email not confirmed/i.test(msg)) {
-    return "Почта не подтверждена. Проверьте письмо со ссылкой подтверждения.";
-  }
-  if (code === "user_not_found" || /user not found/i.test(msg)) {
-    return "Аккаунт с такой почтой не найден.";
-  }
-  if (code === "email_exists" || code === "user_already_exists" || /already (registered|exists)/i.test(msg)) {
-    return "Эта почта уже зарегистрирована. Попробуйте войти.";
-  }
-  if (code === "over_email_send_rate_limit" || /rate limit/i.test(msg)) {
-    return "Превышен лимит писем (2 письма в час на бесплатном тарифе Supabase). Попробуйте позже.";
+    // теоретически возможно только для аккаунтов, созданных до включения
+    // мгновенной регистрации; таких после чистки базы не осталось
+    return "Аккаунт не активирован. Зарегистрируйтесь заново.";
   }
   if (code === "weak_password" || /password.*characters/i.test(msg)) {
     return "Слишком короткий пароль — минимум 6 символов.";
   }
-  if (code === "same_password" || /same password/i.test(msg)) {
-    return "Новый пароль совпадает со старым.";
+  if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit" || /rate limit/i.test(msg)) {
+    return "Слишком много попыток подряд. Подождите немного и попробуйте снова.";
   }
   if (/fetch failed|network|Failed to fetch/i.test(msg)) {
     return "Нет соединения с сервером. Проверьте интернет и попробуйте снова.";
@@ -172,84 +179,89 @@ function mapAuthError(error: AuthError | null | undefined, fallback: string): st
 
 export interface AuthActionResult {
   ok: boolean;
-  /** true для регистрации — аккаунт создан, ждём подтверждение по почте */
-  needsConfirm?: boolean;
   error?: string;
 }
 
-/** Вход по почте и паролю. */
-export async function signInWithPassword(email: string, password: string): Promise<AuthActionResult> {
+/** Вход по логину и паролю. */
+export async function signInWithLogin(login: string, password: string): Promise<AuthActionResult> {
   const sb = getSupabase();
-  if (!sb) return { ok: false, error: "Supabase не настроен — заполните .env.local (см. SUPABASE_SETUP.md)." };
-  const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+  if (!sb) return { ok: false, error: "Сервис входа недоступен — не заданы ключи Supabase." };
+  const normalized = normalizeLogin(login);
+  if (!normalized) return { ok: false, error: "Введите логин." };
+  if (!password) return { ok: false, error: "Введите пароль." };
+  const { error } = await sb.auth.signInWithPassword({
+    email: loginToEmail(normalized),
+    password,
+  });
   if (error) return { ok: false, error: mapAuthError(error, "Не удалось войти.") };
   return { ok: true };
 }
 
 /**
- * Регистрация по почте и паролю. Когда в Supabase выключен «Confirm email»
- * (наш основной сценарий), сессия возвращается сразу — человек уже вошёл.
- * needsConfirm = true остаётся страховкой на случай, если подтверждение
- * в дашборде включено.
+ * Регистрация по логину и паролю. Сессия возвращается сразу — подтверждений
+ * и писем нет. Отображаемое имя можно не указывать: тогда в рейтинге будет
+ * логин. Профиль (строка в profiles с логином и именем) обычно создаёт
+ * триггер handle_new_user; на случай, если запись пользователя ещё пишется
+ * в базу, профиль досоздаётся клиентом (RLS разрешает вставку только своей
+ * строки) — см. ensureProfileExists.
  */
-export async function signUpWithPassword(
-  email: string,
+export async function signUpWithLogin(
+  login: string,
   password: string,
   displayName?: string,
 ): Promise<AuthActionResult> {
   const sb = getSupabase();
-  if (!sb) return { ok: false, error: "Supabase не настроен — заполните .env.local (см. SUPABASE_SETUP.md)." };
-  const nick = displayName?.trim();
+  if (!sb) return { ok: false, error: "Сервис регистрации недоступен — не заданы ключи Supabase." };
+  const normalized = normalizeLogin(login);
+  if (!isValidLogin(normalized)) {
+    return { ok: false, error: "Логин: 3–20 символов — буквы, цифры, точка, дефис или подчёркивание." };
+  }
+  if (password.length < 6) return { ok: false, error: "Пароль должен быть не короче 6 символов." };
+  const nick = displayName?.trim().slice(0, 40) || normalized;
+
   const { data, error } = await sb.auth.signUp({
-    email: email.trim(),
+    email: loginToEmail(normalized),
     password,
     options: {
-      // куда вернуться после клика по ссылке из письма (восстановление пароля
-      // или резервное подтверждение, если оно всё же включено)
-      emailRedirectTo: authCallbackUrl(),
-      // имя при регистрации: триггер handle_new_user прочитает его из
-      // raw_user_meta_data->>'full_name' и запишет в profiles.display_name
-      ...(nick ? { data: { full_name: nick } } : null),
+      // триггер handle_new_user прочитает логин и имя из raw_user_meta_data
+      data: { login: normalized, display_name: nick },
     },
   });
   if (error) return { ok: false, error: mapAuthError(error, "Не удалось зарегистрироваться.") };
-  return { ok: true, needsConfirm: !data.session };
-}
 
-/** Вход через Google (провайдер настраивается в дашборде Supabase, см. SUPABASE_SETUP.md). */
-export async function signInWithGoogle(): Promise<AuthActionResult> {
-  const sb = getSupabase();
-  if (!sb) return { ok: false, error: "Supabase не настроен — заполните .env.local (см. SUPABASE_SETUP.md)." };
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: authCallbackUrl() },
-  });
-  if (error) {
-    return { ok: false, error: mapAuthError(error, "Не удалось открыть вход через Google. Проверьте, что провайдер включён в дашборде Supabase.") };
+  if (data.session && data.user) {
+    await ensureProfileExists(sb, data.user.id, normalized, nick);
   }
-  // браузер уходит на страницы Google — здесь делать больше ничего не нужно
   return { ok: true };
 }
 
-/** Письмо для сброса пароля (ссылка вернёт на /auth/callback). */
-export async function requestPasswordReset(email: string): Promise<AuthActionResult> {
-  const sb = getSupabase();
-  if (!sb) return { ok: false, error: "Supabase не настроен — заполните .env.local (см. SUPABASE_SETUP.md)." };
-  const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: authCallbackUrl(),
-  });
-  if (error) return { ok: false, error: mapAuthError(error, "Не удалось отправить письмо.") };
-  return { ok: true };
-}
-
-/** Установить новый пароль (после перехода по ссылке восстановления). */
-export async function updatePassword(newPassword: string): Promise<AuthActionResult> {
-  const sb = getSupabase();
-  if (!sb) return { ok: false, error: "Supabase не настроен — заполните .env.local (см. SUPABASE_SETUP.md)." };
-  const { error } = await sb.auth.updateUser({ password: newPassword });
-  if (error) return { ok: false, error: mapAuthError(error, "Не удалось обновить пароль.") };
-  setState({ recoveryMode: false });
-  return { ok: true };
+/**
+ * Гарантировать наличие профиля после регистрации. Обычно профиль уже создан
+ * триггером — upsert с ignoreDuplicates ничего не меняет. Если пользователь
+ * ещё «доезжает» до базы (ошибка внешнего ключа 23503) — повторяем попытку.
+ */
+async function ensureProfileExists(
+  sb: SupabaseClient,
+  userId: string,
+  login: string,
+  displayName: string,
+): Promise<void> {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { error } = await sb
+      .from("profiles")
+      .upsert(
+        { id: userId, login, display_name: displayName },
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+    if (!error) return;
+    const code = (error as { code?: string }).code ?? "";
+    if (code === "23503") {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      continue;
+    }
+    // прочие ошибки не фатальны: профиль досоздаст record_test_result()
+    return;
+  }
 }
 
 /** Выход. */

@@ -7,7 +7,8 @@ import { useDeviceProgress } from "@/lib/use-device-progress";
 import { saveDisplayName, retrySync } from "@/lib/progress-store";
 import { fetchLeaderboard, fetchMyRank, type LeaderboardEntry } from "@/lib/leaderboard";
 import { TIERS, tierFor, nextTier } from "@/lib/tiers";
-import { AuthCard } from "@/components/site/auth-card";
+import { AuthGatePlate } from "@/components/site/auth-plate";
+import { openAuthModal } from "@/components/site/auth-modal";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -134,8 +135,8 @@ export default function LeaderboardPage() {
                 {profile.name}
               </h1>
               <p className="mt-2 font-serif text-base text-muted-foreground">
-                Рейтинг сохраняется в аккаунте {auth.email} — доступен с любого
-                устройства после входа.
+                Рейтинг сохраняется в аккаунте — доступен с любого устройства
+                после входа.
               </p>
             </>
           )}
@@ -151,19 +152,13 @@ export default function LeaderboardPage() {
               <h1 className="mt-3 font-display text-5xl text-foreground md:text-6xl">
                 Гость
               </h1>
-              <p className="mt-2 font-serif text-base text-muted-foreground">
-                Вы не вошли в аккаунт — баллы за микро-тесты не начисляются.
-                Войдите или создайте аккаунт, чтобы копить рейтинг и попасть
-                в общий зачёт.
+              <p className="mt-2 max-w-2xl font-serif text-base text-muted-foreground">
+                Материалы доступны всем, а микро-тесты и баллы — только
+                зарегистрированным читателям. Войдите или создайте аккаунт,
+                чтобы копить рейтинг и попасть в общий зачёт.
               </p>
               <div className="mt-5">
-                <a
-                  href="#auth"
-                  className="inline-flex items-center gap-2 bg-primary px-4 py-2 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground"
-                >
-                  <IconLogin size={14} />
-                  Войти или создать аккаунт
-                </a>
+                <AuthGatePlate />
               </div>
             </>
           )}
@@ -219,15 +214,6 @@ export default function LeaderboardPage() {
                 SUPABASE_SETUP.md.
               </p>
             </div>
-          </div>
-        </section>
-      )}
-
-      {/* ================= Вход / регистрация (гостю) ================= */}
-      {isGuest && (
-        <section className="border-b border-border">
-          <div className="mx-auto max-w-5xl px-4 py-12 md:px-6 md:py-16">
-            <AuthCard />
           </div>
         </section>
       )}
@@ -465,12 +451,12 @@ export default function LeaderboardPage() {
             {isGuest && (
               <p className="mt-4 font-serif text-sm text-muted-foreground">
                 Чтобы попасть в этот список,{" "}
-                <a
-                  href="#auth"
+                <button
+                  onClick={() => openAuthModal("signin")}
                   className="font-sans-ui text-xs font-bold uppercase tracking-widest text-primary underline underline-offset-2"
                 >
                   войдите или зарегистрируйтесь
-                </a>
+                </button>
                 .
               </p>
             )}
@@ -549,6 +535,11 @@ export default function LeaderboardPage() {
               Как вас видят другие читатели в общем рейтинге. Хранится в базе —
               меняется с любого устройства.
             </p>
+            {profile.login && (
+              <p className="mt-1 font-sans-ui text-xs uppercase tracking-widest text-muted-foreground">
+                Логин для входа: {profile.login}
+              </p>
+            )}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Input
                 key={profile.name}
