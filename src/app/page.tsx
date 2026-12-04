@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { platformInfo, homeFeedPreview } from "@/lib/content";
+import { platformInfo } from "@/lib/content";
+import { latestPosts } from "@/lib/posts";
+import { PostCard } from "@/components/site/post-card";
 import {
   IconContext,
   IconText,
@@ -129,25 +131,8 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
-            {homeFeedPreview.map((post) => (
-              <article
-                key={post.id}
-                className="flex flex-col border border-border bg-card transition-colors hover:border-primary"
-              >
-                <div className="border-b border-border px-4 py-2.5">
-                  <span className="tag-stamp tag-stamp-filled">
-                    {typeBadge[post.type]}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-5">
-                  <h3 className="font-display text-xl leading-snug text-foreground">
-                    {post.title}
-                  </h3>
-                  <p className="font-serif text-sm leading-relaxed text-foreground/80">
-                    {post.excerpt}
-                  </p>
-                </div>
-              </article>
+            {latestPosts(4).map((post) => (
+              <PostCard key={post.slug} post={post} />
             ))}
           </div>
         </div>

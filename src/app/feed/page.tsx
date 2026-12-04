@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { demoSlots, exhibitionReports } from "@/lib/content";
+import { exhibitionReports } from "@/lib/content";
+import { posts } from "@/lib/posts";
 import { IconFeed, IconArrowRight } from "@/components/site/sharp-icons";
 
 export const metadata = {
@@ -17,12 +18,12 @@ export default function FeedPage() {
   // Общая лента — посты подряд, без деления по разделам.
   // У каждого поста тег раздела.
   const items = [
-    ...demoSlots.map((s) => ({
-      id: s.id,
-      type: s.type,
-      title: s.title,
-      excerpt: s.excerpt,
-      href: `/demo/${s.id}`,
+    ...posts.map((p) => ({
+      id: p.slug,
+      type: p.type,
+      title: p.title,
+      excerpt: p.excerpt,
+      href: `/${p.section}/${p.slug}`,
     })),
     ...exhibitionReports.map((r) => ({
       id: r.id,

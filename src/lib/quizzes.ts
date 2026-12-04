@@ -1,3 +1,5 @@
+import { realQuizzes } from "@/lib/quizzes-real";
+
 // Банк микро-тестов по материалам платформы
 // Короткие тесты на 3 вопроса, привязаны к конкретной карточке контента.
 // Поскольку конкретные темы пока не утверждены, тесты общие —
@@ -192,7 +194,7 @@ export function getQuizForContent(
   contentId: string,
   contentType: "post" | "podcast" | "article",
 ): MicroQuiz {
-  const found = quizzes[contentId];
+  const found = realQuizzes[contentId] ?? quizzes[contentId];
   if (found) return found;
   return {
     contentId,
