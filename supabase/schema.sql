@@ -125,6 +125,21 @@ create trigger on_auth_user_created
 --    только эта функция (security definer), прямые UPDATE закрыты RLS.
 -- ----------------------------------------------------------------------------
 
+-- 4.0. Удалить ВСЕ прежние версии функции (в т.ч. возможные старые
+--      перегрузки от прошлой версии сайта), затем создать заново одну.
+do $$
+declare r record;
+begin
+  for r in
+    select oid::regprocedure as sig
+    from pg_catalog.pg_proc
+    where proname = 'record_test_result'
+      and pronamespace = 'public'::regnamespace
+  loop
+    execute format('drop function %s cascade', r.sig);
+  end loop;
+end $$;
+
 create or replace function public.record_test_result(
   p_content_type   text,
   p_content_id     text,
@@ -230,6 +245,14 @@ grant execute on function public.record_test_result(text, text, text, integer, i
 
 alter table public.profiles    enable row level security;
 alter table public.test_results enable row level security;
+
+-- 5.0. Явные права на чтение. Без GRANT SELECT PostgREST вообще не видит
+--      таблицу («permission denied»), RLS лишь фильтрует строки ПОСЛЕ
+--      выдачи права — поэтому выдаём их явно и не полагаемся на дефолты.
+grant select on table public.profiles     to anon, authenticated, service_role;
+grant select on table public.test_results to anon, authenticated, service_role;
+grant insert, update, delete on table public.profiles     to service_role;
+grant insert, update, delete on table public.test_results to service_role;
 
 -- 5.1. profiles: читать можно всем (общий рейтинг доступен и гостям) —
 --      в таблице нет ничего секретного, email хранится в auth.users.
