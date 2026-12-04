@@ -52,6 +52,7 @@ function GoogleIcon() {
 export function AuthCard() {
   const auth = useAuth();
   const [mode, setMode] = useState<CardMode>("signin");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -91,17 +92,21 @@ export function AuthCard() {
   };
 
   const onSignUp = async () => {
+    if (name.trim().length > 40) return setFormError("Имя длиннее 40 символов.");
     if (!EMAIL_RE.test(email)) return setFormError("Введите корректный адрес почты.");
     if (password.length < 6) return setFormError("Пароль должен быть не короче 6 символов.");
-    const res = await runAction(() => signUpWithPassword(email, password));
+    const res = await runAction(() => signUpWithPassword(email, password, name));
     if (res?.ok) {
       if (res.needsConfirm) {
+        // страховка: если в Supabase всё же включено подтверждение почты
         setNotice(
           `Аккаунт создан. Мы отправили письмо на ${email.trim()} — перейдите по ссылке подтверждения, и вход выполнится автоматически.`,
         );
         setPassword("");
       } else {
-        toast.success("Вы вошли в аккаунт");
+        toast.success("Аккаунт создан — вы вошли");
+        setPassword("");
+        setName("");
       }
     }
   };
@@ -190,7 +195,7 @@ export function AuthCard() {
       </h2>
       <p className="mt-2 font-serif text-sm text-muted-foreground">
         {isSignup
-          ? "Аккаунт хранит рейтинг на сервере: баллы будут доступны с любого устройства. Понадобится подтвердить почту."
+          ? "Аккаунт хранит рейтинг на сервере: баллы будут доступны с любого устройства. Вход сразу после регистрации — без писем и подтверждений."
           : isForgot
             ? "Введите почту — пришлём ссылку для смены пароля."
             : "Войдите, чтобы проходить микро-тесты и копить баллы в общем рейтинге."}
@@ -233,6 +238,18 @@ export function AuthCard() {
 
       {/* Поля */}
       <div className="mt-5 grid max-w-sm gap-3">
+        {isSignup && (
+          <Input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Имя в рейтинге (ник)"
+            className="border-border font-serif"
+            autoComplete="nickname"
+            maxLength={40}
+            disabled={busy}
+          />
+        )}
         <Input
           type="email"
           value={email}

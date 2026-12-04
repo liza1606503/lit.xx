@@ -7,8 +7,9 @@
 //   guest          — гость: входа не было
 //   authenticated  — есть валидная сессия
 //
-// Сюда же собраны все действия: вход по паролю, регистрация с подтверждением
-// почты, вход через Google, сброс пароля, выход. Ошибки переводятся на русский.
+// Сюда же собраны все действия: вход по паролю, регистрация (сразу со входом —
+// подтверждение почты в нашем сценарии выключено), вход через Google,
+// сброс пароля, выход. Ошибки переводятся на русский.
 
 import { useSyncExternalStore, useEffect } from "react";
 import type { AuthError } from "@supabase/supabase-js";
@@ -186,19 +187,29 @@ export async function signInWithPassword(email: string, password: string): Promi
 }
 
 /**
- * Регистрация по почте и паролю. При включённом подтверждении почты
- * (наш основной сценарий) сессия не создаётся до перехода по ссылке
- * из письма — вернётся needsConfirm = true.
+ * Регистрация по почте и паролю. Когда в Supabase выключен «Confirm email»
+ * (наш основной сценарий), сессия возвращается сразу — человек уже вошёл.
+ * needsConfirm = true остаётся страховкой на случай, если подтверждение
+ * в дашборде включено.
  */
-export async function signUpWithPassword(email: string, password: string): Promise<AuthActionResult> {
+export async function signUpWithPassword(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<AuthActionResult> {
   const sb = getSupabase();
   if (!sb) return { ok: false, error: "Supabase не настроен — заполните .env.local (см. SUPABASE_SETUP.md)." };
+  const nick = displayName?.trim();
   const { data, error } = await sb.auth.signUp({
     email: email.trim(),
     password,
     options: {
-      // куда вернуться после клика по ссылке подтверждения из письма
+      // куда вернуться после клика по ссылке из письма (восстановление пароля
+      // или резервное подтверждение, если оно всё же включено)
       emailRedirectTo: authCallbackUrl(),
+      // имя при регистрации: триггер handle_new_user прочитает его из
+      // raw_user_meta_data->>'full_name' и запишет в profiles.display_name
+      ...(nick ? { data: { full_name: nick } } : null),
     },
   });
   if (error) return { ok: false, error: mapAuthError(error, "Не удалось зарегистрироваться.") };
