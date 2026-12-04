@@ -3,35 +3,39 @@
 import { useSyncExternalStore } from "react";
 import {
   subscribe,
-  getProfileSnapshot,
-  getProfileServerSnapshot,
-  getResultsSnapshot,
-  getResultsServerSnapshot,
+  getProgressSnapshot,
+  getProgressServerSnapshot,
   type DeviceProfile,
   type TestResultRecord,
+  type SyncStatus,
 } from "@/lib/progress-store";
 
 /**
- * Реактивный доступ к локальному прогрессу устройства (localStorage).
- * Заменяет серверный useSession/useCurrentUser. Во время SSR/prerender
- * отдаёт стабильный нулевой снапшот, после гидратации — реальные данные.
+ * Реактивный доступ к прогрессу: для гостя — локальный ноль, для
+ * авторизованного — кеш синхронизированный с Supabase. Во время
+ * SSR/prerender отдаёт стабильный нулевой снапшот, после гидратации —
+ * реальные данные.
  */
 export function useDeviceProgress(): {
   profile: DeviceProfile;
   results: TestResultRecord[];
+  sync: SyncStatus;
+  /** guest | auth — режим после гидратации */
+  mode: "guest" | "auth";
+  /** true — браузер (localStorage доступен), false — сервер */
   ready: boolean;
 } {
-  const profile = useSyncExternalStore(
+  const snap = useSyncExternalStore(
     subscribe,
-    getProfileSnapshot,
-    getProfileServerSnapshot,
+    getProgressSnapshot,
+    getProgressServerSnapshot,
   );
-  const results = useSyncExternalStore(
-    subscribe,
-    getResultsSnapshot,
-    getResultsServerSnapshot,
-  );
-  // ready = браузер (localStorage доступен). На сервере false.
   const ready = typeof window !== "undefined";
-  return { profile, results, ready };
+  return {
+    profile: snap.profile,
+    results: snap.results,
+    sync: snap.sync,
+    mode: ready ? snap.mode : "guest",
+    ready,
+  };
 }

@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useDeviceProgress } from "@/lib/use-device-progress";
 import { submitQuizResult } from "@/lib/progress-store";
+import { useAuth, SUPABASE_CONFIGURED } from "@/lib/auth-store";
 import { getQuizForContent, type MicroQuiz } from "@/lib/quizzes";
 import {
   IconQuiz,
   IconCheck,
   IconArrowRight,
+  IconLogin,
 } from "@/components/site/sharp-icons";
 import { toast } from "sonner";
 
@@ -33,6 +35,8 @@ export function MicroQuiz({
   contentTitle,
 }: MicroQuizProps) {
   const { results, profile } = useDeviceProgress();
+  const auth = useAuth();
+  const canTake = SUPABASE_CONFIGURED && auth.status === "authenticated";
   const quiz: MicroQuiz = getQuizForContent(contentId, contentType);
   const [phase, setPhase] = useState<Phase>("intro");
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -81,14 +85,16 @@ export function MicroQuiz({
     });
 
     if (outcome.updated) {
-      toast.success("Результат улучшен и сохранён на этом устройстве");
+      toast.success("Результат улучшен — баллы сохранены в вашем аккаунте");
     } else if (outcome.noChange) {
       toast.info("Предыдущий результат был лучше — он и остаётся");
     } else {
-      toast.success("Результат сохранён на этом устройстве");
+      toast.success("Результат сохранён в вашем аккаунте");
     }
     setSavedMessage(
-      `Сохранено на этом устройстве · всего баллов: ${outcome.totalPoints}`,
+      outcome.syncedToDb
+        ? `Сохранено в аккаунте · всего баллов: ${outcome.totalPoints}`
+        : `Сохранено на этом устройстве · всего баллов: ${outcome.totalPoints}`,
     );
   };
 
@@ -133,12 +139,36 @@ export function MicroQuiz({
 
       <div className="p-5">
         {/* INTRO */}
-        {phase === "intro" && (
+        {phase === "intro" && !canTake && (
           <div className="flex flex-col gap-4">
             <p className="font-serif text-base leading-relaxed text-foreground">
               Короткий тест по материалу — на {quiz.questions.length}{" "}
               вопроса. За каждый правильный ответ — один балл в ваш рейтинг.
-              Прогресс сохраняется в этом браузере.
+            </p>
+            <div className="border border-primary/40 bg-secondary p-4">
+              <p className="font-serif text-sm text-foreground">
+                Тесты доступны после входа: так баллы сохраняются в аккаунте и
+                видны с любого устройства — и попадают в общий рейтинг
+                читателей.
+              </p>
+              <Link
+                href="/leaderboard"
+                className="mt-3 inline-flex items-center gap-2 bg-primary px-4 py-2 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground"
+              >
+                <IconLogin size={14} />
+                Войти или создать аккаунт
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* INTRO */}
+        {phase === "intro" && canTake && (
+          <div className="flex flex-col gap-4">
+            <p className="font-serif text-base leading-relaxed text-foreground">
+              Короткий тест по материалу — на {quiz.questions.length}{" "}
+              вопроса. За каждый правильный ответ — один балл в ваш рейтинг.
+              Результат сохранится в вашем аккаунте.
             </p>
 
             {saved && (

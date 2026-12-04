@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useDeviceProgress } from "@/lib/use-device-progress";
+import { useAuth, SUPABASE_CONFIGURED } from "@/lib/auth-store";
 import {
   IconFeed,
   IconContext,
@@ -15,6 +16,7 @@ import {
   IconMenu,
   IconClose,
   IconTrophy,
+  IconLogin,
 } from "@/components/site/sharp-icons";
 
 const navItems = [
@@ -28,7 +30,10 @@ const navItems = [
 export function SiteHeader() {
   const pathname = usePathname();
   const { profile } = useDeviceProgress();
+  const auth = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isAuthed = SUPABASE_CONFIGURED && auth.status === "authenticated";
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -75,7 +80,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        {/* Правая часть — рейтинг + устройство */}
+        {/* Правая часть — рейтинг + аккаунт/вход */}
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/leaderboard"
@@ -87,19 +92,31 @@ export function SiteHeader() {
             <IconTrophy size={14} />
             Рейтинг
           </Link>
-          <Link
-            href="/leaderboard"
-            className={cn(
-              "flex items-center gap-2 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium transition-colors hover:border-primary",
-              isActive("/leaderboard") && "border-primary bg-secondary",
-            )}
-          >
-            <IconUser size={14} />
-            <span className="max-w-[120px] truncate">{profile.name}</span>
-            <span className="tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
-              {profile.totalPoints}
-            </span>
-          </Link>
+          {isAuthed ? (
+            <Link
+              href="/leaderboard"
+              className={cn(
+                "flex items-center gap-2 border border-border px-2.5 py-1.5 font-sans-ui text-xs font-medium transition-colors hover:border-primary",
+                isActive("/leaderboard") && "border-primary bg-secondary",
+              )}
+            >
+              <IconUser size={14} />
+              <span className="max-w-[120px] truncate">{profile.name}</span>
+              <span className="tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
+                {profile.totalPoints}
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href="/leaderboard"
+              className={cn(
+                "flex items-center gap-2 bg-primary px-3 py-1.5 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:opacity-90",
+              )}
+            >
+              <IconLogin size={14} />
+              Войти
+            </Link>
+          )}
         </div>
 
         {/* Мобильное меню — кнопка */}
@@ -150,17 +167,28 @@ export function SiteHeader() {
                 <IconTrophy size={16} />
                 Рейтинг
               </Link>
-              <Link
-                href="/leaderboard"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-medium"
-              >
-                <IconUser size={16} />
-                <span className="truncate">{profile.name}</span>
-                <span className="ml-auto tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
-                  {profile.totalPoints} баллов
-                </span>
-              </Link>
+              {isAuthed ? (
+                <Link
+                  href="/leaderboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-medium"
+                >
+                  <IconUser size={16} />
+                  <span className="truncate">{profile.name}</span>
+                  <span className="ml-auto tag-stamp tag-stamp-filled !px-1.5 !py-0 !text-[10px]">
+                    {profile.totalPoints} баллов
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  href="/leaderboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 border border-border px-3 py-2.5 font-sans-ui text-sm font-bold uppercase tracking-widest"
+                >
+                  <IconLogin size={16} />
+                  Войти или создать аккаунт
+                </Link>
+              )}
             </div>
           </div>
         </nav>

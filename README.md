@@ -4,8 +4,23 @@
 посты-факты, подкасты, статьи и поп-ап выставки. После каждого материала —
 микро-тест на 3 вопроса, баллы копятся в рейтинге активности.
 
-Стек: Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui,
-Prisma ORM (libSQL/Turso), NextAuth (email/пароль).
+Стек: Next.js 16 (App Router, статический экспорт), TypeScript, Tailwind CSS 4,
+shadcn/ui, Supabase (Auth: почта+пароль, Google; Postgres: рейтинг).
+Хостинг — GitHub Pages, бэкенд — целиком Supabase: своего сервера нет.
+
+## Архитектура рейтинга
+
+- Аккаунты — Supabase Auth: вход по почте и паролю (с подтверждением почты)
+  или через Google.
+- Рейтинг и история микро-тестов живут в Supabase (таблицы `profiles` и
+  `test_results`). Любое изменение баллов сохраняется в базу через серверную
+  функцию `record_test_result` — она же не даёт баллам «уплыть» при
+  повторных прохождениях.
+- Если сеть недоступна, результат попадает в очередь и отправляется в базу
+  при восстановлении соединения (примечание об этом видно на странице
+  рейтинга).
+- Гость (без входа) может читать материалы, но микро-тесты и баллы — только
+  у авторизованных.
 
 ## Запуск локально
 
@@ -15,32 +30,25 @@ Prisma ORM (libSQL/Turso), NextAuth (email/пароль).
 bun install
 ```
 
-### 2. Переменные окружения
+### 2. Настроить Supabase
+
+Создайте проект на [supabase.com](https://supabase.com), выполните
+`supabase/schema.sql` в SQL Editor и включите провайдеров в дашборде.
+Пошаговая инструкция — в [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
+
+### 3. Переменные окружения
 
 ```bash
-cp .env.example .env
+cp .env.example .env.local
 ```
 
-Заполните `.env` (см. `.env.example`):
+Заполните `.env.local` (Project Settings → API в дашборде Supabase):
 
-- `DATABASE_URL` — локально: абсолютный путь к SQLite-файлу
-  (`file:/полный/путь/db/custom.db`); для продакшна — `libsql://<база>-<id>.turso.io`
-  (см. раздел «Продакшн на Turso + Vercel»).
-- `TURSO_AUTH_TOKEN` — токен доступа к Turso (только для `libsql://` URL).
-- `NEXTAUTH_SECRET` — случайная строка для подписи JWT:
-  ```bash
-  openssl rand -base64 32
-  ```
-- `NEXTAUTH_URL` — базовый URL (локально `http://localhost:3000`).
+- `NEXT_PUBLIC_SUPABASE_URL` — Project URL;
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — anon public key.
 
-### 3. Инициализировать базу данных
-
-```bash
-bun run db:generate   # сгенерировать Prisma-клиент
-bun run db:push       # создать таблицы в локальном SQLite
-```
-
-> Для продакшн-базы на Turso используйте `bun run db:push:turso` (см. ниже).
+> Значения `NEXT_PUBLIC_*` «запекаются» в статическую сборку, поэтому перед
+> `bun run build` для gh-pages они должны быть заполнены.
 
 ### 4. Запустить дев-сервер
 
@@ -48,75 +56,39 @@ bun run db:push       # создать таблицы в локальном SQLi
 bun run dev
 ```
 
-Откройте http://localhost:3000
+Откройте http://localhost:3000 (локальный вход работает с redirect URL
+`http://localhost:3000/lit.xx/auth/callback/` — добавьте его в дашборде).
 
-## Продакшн на Turso + Vercel
+## Деплой на GitHub Pages
 
-База данных — на [Turso](https://turso.io) (libSQL), деплой — на Vercel. Prisma
-подключается через driver-adapter `@prisma/adapter-libsql` (см. `src/lib/db.ts`),
-что совместимо со serverless-окружением Vercel — бинарный query-engine не используется.
+1. `bun run build` — в `out/` появится статический экспорт
+   (basePath `/lit.xx`, trailingSlash включены в `next.config.ts`).
+2. Опубликуйте содержимое `out/` в ветку `gh-pages` — так, как принято в
+   проекте (сборка выполняется локально, GitHub Actions не используется).
 
-### 1. Создать базу на Turso
-
-Через Turso CLI (или веб-интерфейс turso.io → New database):
-
-```bash
-turso group create default --location aws-eu-central-1
-turso db create lit-xx --group default
-turso db tokens create lit-xx     # → TURSO_AUTH_TOKEN
-turso db show lit-xx --url        # → DATABASE_URL (libsql://...)
-```
-
-### 2. Применить схему к Turso
-
-В `.env` укажите `DATABASE_URL` (`libsql://...`) и `TURSO_AUTH_TOKEN`, затем:
-
-```bash
-bun run db:push:turso
-```
-
-Скрипт `prisma/turso_apply_schema.mjs` генерирует DDL из `schema.prisma` через
-`prisma migrate diff` и выполняет его через `@libsql/client` (идемпотентно, с
-`IF NOT EXISTS`). Это необходимо, потому что `prisma db push` с `provider = "sqlite"`
-в Prisma 6.x не принимает `libsql://`-URL: адаптер работает только в рантайме
-приложения, а не в CLI.
-
-### 3. Переменные окружения на Vercel
-
-В настройках проекта на Vercel задайте:
-
-- `DATABASE_URL` — `libsql://<база>-<id>.turso.io`
-- `TURSO_AUTH_TOKEN` — токен доступа к базе
-- `NEXTAUTH_SECRET` — `openssl rand -base64 32`
-- `NEXTAUTH_URL` — адрес деплоя, например `https://lit-xx.vercel.app`
-
-## Сборка
-
-```bash
-bun run build
-bun run start
-```
+Настройки Supabase для продакшна: Site URL
+`https://liza1606503.github.io/lit.xx`, Redirect URLs —
+`https://liza1606503.github.io/lit.xx/auth/callback/` (см. SUPABASE_SETUP.md).
 
 ## Структура
 
 ```
 src/
-  app/            — страницы (главная, разделы, лента, демо, рейтинг, профиль, auth)
-  components/     — UI-компоненты и блоки сайта
-  lib/            — Prisma-клиент, auth, данные разделов, утилиты
-prisma/
-  schema.prisma   — схема БД (User, TestResult)
-public/           — статика (logo, robots)
+  app/                 — страницы (главная, разделы, лента, рейтинг, auth/callback)
+  components/          — UI-компоненты и блоки сайта (auth-card, micro-quiz…)
+  lib/
+    supabase/client.ts — клиент Supabase (ключи из NEXT_PUBLIC_*)
+    auth-store.ts      — сессия: вход, регистрация, Google, сброс пароля
+    progress-store.ts  — рейтинг: кеш + синхронизация с БД (RPC + очередь)
+    leaderboard.ts     — общий топ-10 и своё место в нём
+    tiers.ts           — лестница уровней
+supabase/schema.sql    — таблицы, RLS, триггеры, record_test_result
 ```
 
 ## Скрипты
 
-| Команда         | Назначение                          |
-| --------------- | ----------------------------------- |
-| `bun run dev`   | дев-сервер на :3000                 |
-| `bun run build` | production-сборка (standalone)      |
-| `bun run start` | запуск production-сервера           |
-| `bun run lint`  | ESLint                              |
-| `bun run db:push`         | применить схему к локальному SQLite |
-| `bun run db:push:turso`   | применить схему к Turso (libSQL)    |
-| `bun run db:generate`     | сгенерировать Prisma-клиент         |
+| Команда        | Назначение                       |
+| -------------- | -------------------------------- |
+| `bun run dev`  | дев-сервер на :3000              |
+| `bun run build`| статическая сборка в `out/`      |
+| `bun run lint` | ESLint                           |
