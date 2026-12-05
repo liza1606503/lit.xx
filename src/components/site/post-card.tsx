@@ -13,6 +13,8 @@ export function PostCard({ post, className }: { post: Post; className?: string }
   return (
     <Link
       href={`/${post.section}/${post.slug}`}
+      prefetch={false}
+      draggable={false}
       className={
         "group flex h-full flex-col border border-border bg-card transition-all hover:border-primary hover:shadow-sharp-sm " +
         (className ?? "")
@@ -25,7 +27,8 @@ export function PostCard({ post, className }: { post: Post; className?: string }
             alt=""
             width={800}
             height={450}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            draggable={false}
+            className="h-full w-full select-none object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </div>
       ) : (
