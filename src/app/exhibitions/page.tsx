@@ -1,4 +1,5 @@
 import { exhibitions } from "@/lib/content";
+import { newsArchive } from "@/lib/news-archive";
 import { IconNewspaper } from "@/components/site/sharp-icons";
 
 export const metadata = {
@@ -22,6 +23,9 @@ export default function NewsPage() {
           </h1>
         </div>
       </section>
+
+      {/* Архив: пост-релиз прошедшей выставки */}
+      <div dangerouslySetInnerHTML={{ __html: newsArchive }} />
 
       {/* Список */}
       <section className="border-b border-border">
