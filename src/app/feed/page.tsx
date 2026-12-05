@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { exhibitionReports } from "@/lib/content";
 import { posts } from "@/lib/posts";
 import { IconFeed, IconArrowRight } from "@/components/site/sharp-icons";
@@ -23,6 +24,7 @@ export default function FeedPage() {
       type: p.type,
       title: p.title,
       excerpt: p.excerpt,
+      cover: p.cover,
       href: `/${p.section}/${p.slug}`,
     })),
     ...exhibitionReports.map((r) => ({
@@ -30,6 +32,7 @@ export default function FeedPage() {
       type: r.type,
       title: r.title,
       excerpt: r.excerpt,
+      cover: "",
       href: `/exhibitions#${r.exhibitionId}`,
     })),
   ];
@@ -59,8 +62,22 @@ export default function FeedPage() {
               <Link
                 key={item.id}
                 href={item.href}
+                prefetch={false}
+                draggable={false}
                 className="group flex flex-col border border-border bg-card transition-all hover:border-primary hover:shadow-sharp-sm"
               >
+                {item.cover ? (
+                  <div className="relative h-44 w-full overflow-hidden border-b border-border bg-secondary">
+                    <Image
+                      src={item.cover}
+                      alt=""
+                      width={800}
+                      height={450}
+                      draggable={false}
+                      className="h-full w-full select-none object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                ) : null}
                 <div className="border-b border-border px-4 py-2.5">
                   <span className="tag-stamp tag-stamp-filled">
                     {typeBadge[item.type]}
