@@ -1,0 +1,59 @@
+{
+  "updatedAt": "2026-12-11T20:01:19.708Z",
+  "entries": [
+    {
+      "id": "cd207de1-9723-4b16-a7c7-35ce81713a85",
+      "name": "Сапсан",
+      "totalPoints": 45,
+      "testsPassed": 15
+    },
+    {
+      "id": "c6085479-e10a-43bf-8aa0-03a5cc030622",
+      "name": "к1ра",
+      "totalPoints": 42,
+      "testsPassed": 9
+    },
+    {
+      "id": "3ce5f4bc-384f-426b-808e-83109cbc3dd8",
+      "name": "chaika",
+      "totalPoints": 38,
+      "testsPassed": 5
+    },
+    {
+      "id": "bc833cb4-a442-49bb-8a48-30487e63729b",
+      "name": "Герда",
+      "totalPoints": 5,
+      "testsPassed": 1
+    },
+    {
+      "id": "a8034a0d-8a62-49a7-aeed-1cb81608d446",
+      "name": "the",
+      "totalPoints": 0,
+      "testsPassed": 0
+    },
+    {
+      "id": "953168d9-252a-40a5-b022-a6d170c2fcb5",
+      "name": "сюся",
+      "totalPoints": 0,
+      "testsPassed": 0
+    },
+    {
+      "id": "263660ea-738e-4830-a2ed-d3ccaa196784",
+      "name": "Читатель",
+      "totalPoints": 0,
+      "testsPassed": 0
+    },
+    {
+      "id": "4cf178ec-d9be-4555-a5a2-f8844a48e4c5",
+      "name": "Читатель",
+      "totalPoints": 0,
+      "testsPassed": 0
+    },
+    {
+      "id": "17288f83-4bdd-4b48-8a5c-85eae17ebf46",
+      "name": "Читатель",
+      "totalPoints": 0,
+      "testsPassed": 0
+    }
+  ]
+}

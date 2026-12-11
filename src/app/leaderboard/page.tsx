@@ -5,7 +5,14 @@ import Link from "next/link";
 import { useAuth, signOutUser, SUPABASE_CONFIGURED } from "@/lib/auth-store";
 import { useDeviceProgress } from "@/lib/use-device-progress";
 import { saveDisplayName, retrySync } from "@/lib/progress-store";
-import { fetchLeaderboard, fetchMyRank, type LeaderboardEntry } from "@/lib/leaderboard";
+import {
+  fetchLeaderboard,
+  fetchMyRank,
+  fetchLeaderboardSnapshot,
+  readCachedLeaderboard,
+  writeCachedLeaderboard,
+  type LeaderboardSnapshot,
+} from "@/lib/leaderboard";
 import { TIERS, tierFor, nextTier } from "@/lib/tiers";
 import { AuthGatePlate } from "@/components/site/auth-plate";
 import { openAuthModal } from "@/components/site/auth-modal";
@@ -31,15 +38,31 @@ const contentTypeConfig = {
   article: { label: "Статья", Icon: IconTelegraph },
 };
 
+function formatWhen(ms: number): string {
+  if (!ms) return "";
+  try {
+    return new Date(ms).toLocaleString("ru-RU", {
+      day: "numeric",
+      month: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
 export default function LeaderboardPage() {
   const auth = useAuth();
   const { profile, results, sync, mode } = useDeviceProgress();
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [nameBusy, setNameBusy] = useState(false);
-  const [top, setTop] = useState<LeaderboardEntry[] | null>(null);
+  const [board, setBoard] = useState<LeaderboardSnapshot | null>(null);
   const [topFailed, setTopFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [myRank, setMyRank] = useState<number | null>(null);
+  const top = board?.entries ?? null;
 
   const isAuthed = SUPABASE_CONFIGURED && auth.status === "authenticated" && mode === "auth";
   const isGuest = SUPABASE_CONFIGURED && auth.status === "guest";
@@ -49,22 +72,52 @@ export default function LeaderboardPage() {
     b.completedAt.localeCompare(a.completedAt),
   );
 
-  // Общий топ: загружаем при смене статуса входа и после изменения баллов.
+  // Мгновенный первый кадр: кэш из localStorage, затем статический снимок,
+  // собранный при сборке. Таблица не должна ждать Supabase: соединения к нему
+  // периодически «залипают» (см. supabase/client.ts).
   useEffect(() => {
-    if (!SUPABASE_CONFIGURED || auth.status === "loading") return;
-    let cancelled = false;
+    if (!SUPABASE_CONFIGURED) return;
 
+    const cached = readCachedLeaderboard();
+    if (cached) {
+      setBoard((prev) => prev ?? cached);
+      return;
+    }
+
+    let cancelled = false;
     (async () => {
-      const entries = await fetchLeaderboard(10);
-      if (cancelled) return;
-      setTop(entries);
-      setTopFailed(entries === null);
+      const snapshot = await fetchLeaderboardSnapshot();
+      if (!cancelled && snapshot) setBoard((prev) => prev ?? snapshot);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [auth.status, profile.totalPoints]);
+  }, []);
+
+  // Общий топ: загружаем при изменении баллов и по кнопке «Повторить».
+  // Статус входа сюда не входит: список публичный и должен появляться, даже
+  // если восстановление сессии задерживается.
+  useEffect(() => {
+    if (!SUPABASE_CONFIGURED) return;
+    let cancelled = false;
+
+    (async () => {
+      const entries = await fetchLeaderboard(10);
+      if (cancelled) return;
+      if (entries) {
+        setBoard({ entries, at: Date.now() });
+        writeCachedLeaderboard(entries);
+        setTopFailed(false);
+      } else {
+        setTopFailed(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profile.totalPoints, reloadKey]);
 
   // Своё место, если в топ-10 не попали.
   useEffect(() => {
@@ -330,12 +383,22 @@ export default function LeaderboardPage() {
               сервере, поэтому список одинаков на всех устройствах.
             </p>
 
-            {topFailed ? (
+            {top === null && topFailed ? (
               <div className="mt-6 border border-dashed border-border bg-card p-6 text-center">
                 <p className="font-serif text-base text-muted-foreground">
-                  Не удалось загрузить рейтинг — проверьте соединение и
-                  обновите страницу.
+                  Не удалось загрузить рейтинг — сервер не ответил. Попробуйте
+                  ещё раз.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTopFailed(false);
+                    setReloadKey((key) => key + 1);
+                  }}
+                  className="mt-4 inline-flex items-center gap-1.5 bg-primary px-4 py-2 font-sans-ui text-xs font-bold uppercase tracking-widest text-primary-foreground"
+                >
+                  Повторить
+                </button>
               </div>
             ) : top === null ? (
               <p className="mt-6 font-sans-ui text-xs uppercase tracking-widest text-muted-foreground">
@@ -445,6 +508,12 @@ export default function LeaderboardPage() {
                       )}
                   </tbody>
                 </table>
+                {topFailed && (
+                  <p className="border-t border-border bg-secondary/30 px-4 py-3 font-serif text-xs text-muted-foreground">
+                    Не удалось обновить список — показаны последние загруженные
+                    данные{board?.at ? ` (${formatWhen(board.at)})` : ""}.
+                  </p>
+                )}
               </div>
             )}
 

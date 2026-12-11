@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   // Next.js сам подставляет basePath в <Link>, next/router и статику.
   basePath: "/lit.xx",
 
+  // Нужен клиентскому коду для запросов к статическим данным вне /_next
+  // (например, к снимку рейтинга /lit.xx/data/leaderboard.json).
+  env: {
+    NEXT_PUBLIC_BASE_PATH: "/lit.xx",
+  },
+
   // GitHub Pages требует index.html в каждой папке маршрута (/feed/index.html и т.д.).
   trailingSlash: true,
 
