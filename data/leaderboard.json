@@ -1,17 +1,17 @@
 {
-  "updatedAt": "2026-12-11T20:21:25.593Z",
+  "updatedAt": "2026-12-11T20:31:56.617Z",
   "entries": [
+    {
+      "id": "c6085479-e10a-43bf-8aa0-03a5cc030622",
+      "name": "к1ра",
+      "totalPoints": 47,
+      "testsPassed": 10
+    },
     {
       "id": "cd207de1-9723-4b16-a7c7-35ce81713a85",
       "name": "Сапсан",
       "totalPoints": 45,
       "testsPassed": 15
-    },
-    {
-      "id": "c6085479-e10a-43bf-8aa0-03a5cc030622",
-      "name": "к1ра",
-      "totalPoints": 42,
-      "testsPassed": 9
     },
     {
       "id": "3ce5f4bc-384f-426b-808e-83109cbc3dd8",
