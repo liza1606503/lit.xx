@@ -19,6 +19,18 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    "slug": "shvarts-obyknovennoe-chudo",
+    "section": "text",
+    "type": "podcast",
+    "title": "«Обыкновенное чудо» Шварца и фильм Захарова",
+    "tag": "«Обыкновенное чудо» — пьеса и фильм",
+    "readTime": 17,
+    "date": "11 декабря 2026 г.",
+    "excerpt": "Е. Шварц, «Обыкновенное чудо» (1956) / фильм М. Захарова (1978): жанр «сказки для взрослых», ирония и притчевость, тема «обыкновенного» чуда как ежедневного выбора человека, синтез театра и кино, более современный фильм, чем предыдущая экранизация Э. Гарина (1964). Дискуссия: за счёт чего Захаров осовременивает Шварца (актёрская игра, музыка, интонация, работа с фразой)? почему именно телеформат оказался идеальным для этой пьесы?",
+    "cover": "",
+    "content": "<figure class=\"my-2 border border-border bg-black\"><div class=\"relative aspect-video w-full\"><iframe src=\"https://rutube.ru/play/embed/17b81102b971c8410e2221f73a6788a1/?p=-kC7qZp3nNpTQql8QQkn8w&amp;skinColor=E53935\" title=\"«Обыкновенное чудо» Шварца и фильм Захарова\" loading=\"lazy\" class=\"absolute inset-0 h-full w-full\" allow=\"clipboard-write; autoplay; encrypted-media; fullscreen; picture-in-picture\" allowFullScreen=\"\"></iframe></div></figure><div class=\"mb-6 flex items-center justify-between border border-border bg-secondary/30 px-4 py-2.5 font-sans-ui text-xs\"><span class=\"text-muted-foreground\">Видео на модерации? Откройте его напрямую на RuTube.</span><a href=\"https://rutube.ru/video/private/17b81102b971c8410e2221f73a6788a1/?p=-kC7qZp3nNpTQql8QQkn8w\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"flex items-center gap-1.5 font-bold uppercase tracking-widest text-primary hover:opacity-70\">Смотреть на RuTube<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 12h16M14 6l6 6-6 6\"></path></svg></a></div><p class=\"font-serif text-base leading-relaxed text-foreground/85\">Е. Шварц, «Обыкновенное чудо» (1956) / фильм М. Захарова (1978): жанр «сказки для взрослых», ирония и притчевость, тема «обыкновенного» чуда как ежедневного выбора человека, синтез театра и кино, более современный фильм, чем предыдущая экранизация Э. Гарина (1964). Дискуссия: за счёт чего Захаров осовременивает Шварца (актёрская игра, музыка, интонация, работа с фразой)? почему именно телеформат оказался идеальным для этой пьесы?</p>"
+  },
+  {
     "slug": "rubtsov-tihaya-rodina",
     "section": "telegraph",
     "type": "article",
