@@ -19,6 +19,30 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    "slug": "zorin-pokrovskie-vorota",
+    "section": "text",
+    "type": "podcast",
+    "title": "«Покровские ворота» Зорина и фильм Козакова",
+    "tag": "«Покровские ворота» — пьеса и фильм",
+    "readTime": 22,
+    "date": "26 декабря 2026 г.",
+    "excerpt": "Л. Зорин, «Покровские ворота» (пьеса, 1974) / фильм М. Козакова (1982): пьеса об оттепели (действие — 1956 г.), интеллигентский быт, абсурдизм, ностальгия по «шестидесятничеству». Козаков берёт пьесу и выстраивает айсберг: за лёгкой комедией скрывается серьёзный разговор о поколении. Дискуссия: как кино создаёт атмосферу оттепели визуальными средствами? почему пьеса и фильм по-разному работают со временем?",
+    "cover": "",
+    "content": "<figure class=\"my-2 border border-border bg-black\"><div class=\"relative aspect-video w-full\"><iframe src=\"https://rutube.ru/play/embed/f27e2c3e55734c0f9d214d800b7f8a50/?skinColor=E53935\" title=\"«Покровские ворота» Зорина и фильм Козакова\" loading=\"lazy\" class=\"absolute inset-0 h-full w-full\" allow=\"clipboard-write; autoplay; encrypted-media; fullscreen; picture-in-picture\" allowFullScreen=\"\"></iframe></div></figure><div class=\"mb-6 flex items-center justify-between border border-border bg-secondary/30 px-4 py-2.5 font-sans-ui text-xs\"><span class=\"text-muted-foreground\">Видео на модерации? Откройте его напрямую на RuTube.</span><a href=\"https://rutube.ru/video/f27e2c3e55734c0f9d214d800b7f8a50/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"flex items-center gap-1.5 font-bold uppercase tracking-widest text-primary hover:opacity-70\">Смотреть на RuTube<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 12h16M14 6l6 6-6 6\"></path></svg></a></div><p class=\"font-serif text-base leading-relaxed text-foreground/85\">Л. Зорин, «Покровские ворота» (пьеса, 1974) / фильм М. Козакова (1982): пьеса об оттепели (действие — 1956 г.), интеллигентский быт, абсурдизм, ностальгия по «шестидесятничеству». Козаков берёт пьесу и выстраивает айсберг: за лёгкой комедией скрывается серьёзный разговор о поколении. Дискуссия: как кино создаёт атмосферу оттепели визуальными средствами? почему пьеса и фильм по-разному работают со временем?</p>"
+  },
+  {
+    "slug": "polonsky-dozhivem-do-ponedelnika",
+    "section": "text",
+    "type": "podcast",
+    "title": "«Доживём до понедельника» Полонского и фильм Ростоцкого",
+    "tag": "«Доживём до понедельника» — повесть и фильм",
+    "readTime": 22,
+    "date": "26 декабря 2026 г.",
+    "excerpt": "Г. Полонский, «Доживём до понедельника» (повесть, 1968) / фильм С. Ростоцкого (1968): школьная повесть, наслаждение справедливостью как нравственная программа, образ неидеального учителя (Мельников). Ростоцкий снимает по сценарию молодого Полонского; важно, что сам автор видел героя иначе: старше, с надломом – Бабочкин, Гердт, а не эффектным Тихоновым. Дискуссия: что потерялось/приобрелось при переводе сценарной драматургии в кинообраз? как кино приземляет или, наоборот, романтизирует фигуру учителя?",
+    "cover": "",
+    "content": "<figure class=\"my-2 border border-border bg-black\"><div class=\"relative aspect-video w-full\"><iframe src=\"https://rutube.ru/play/embed/4f0c8635e8d83cae33ee73ddd82467f9/?skinColor=E53935\" title=\"«Доживём до понедельника» Полонского и фильм Ростоцкого\" loading=\"lazy\" class=\"absolute inset-0 h-full w-full\" allow=\"clipboard-write; autoplay; encrypted-media; fullscreen; picture-in-picture\" allowFullScreen=\"\"></iframe></div></figure><div class=\"mb-6 flex items-center justify-between border border-border bg-secondary/30 px-4 py-2.5 font-sans-ui text-xs\"><span class=\"text-muted-foreground\">Видео на модерации? Откройте его напрямую на RuTube.</span><a href=\"https://rutube.ru/video/4f0c8635e8d83cae33ee73ddd82467f9/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"flex items-center gap-1.5 font-bold uppercase tracking-widest text-primary hover:opacity-70\">Смотреть на RuTube<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 12h16M14 6l6 6-6 6\"></path></svg></a></div><p class=\"font-serif text-base leading-relaxed text-foreground/85\">Г. Полонский, «Доживём до понедельника» (повесть, 1968) / фильм С. Ростоцкого (1968): школьная повесть, наслаждение справедливостью как нравственная программа, образ неидеального учителя (Мельников). Ростоцкий снимает по сценарию молодого Полонского; важно, что сам автор видел героя иначе: старше, с надломом – Бабочкин, Гердт, а не эффектным Тихоновым. Дискуссия: что потерялось/приобрелось при переводе сценарной драматургии в кинообраз? как кино приземляет или, наоборот, романтизирует фигуру учителя?</p>"
+  },
+  {
     "slug": "samizdat-mashinka",
     "section": "context",
     "type": "post",
