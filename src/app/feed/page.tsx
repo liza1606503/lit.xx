@@ -15,6 +15,9 @@ const typeBadge: Record<string, string> = {
   "exhibition-report": "Новости",
 };
 
+// basePath github.io/lit.xx/ для обложек (next/image его не подставляет).
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export default function FeedPage() {
   // Общая лента — посты подряд, без деления по разделам.
   // У каждого поста тег раздела.
@@ -69,7 +72,7 @@ export default function FeedPage() {
                 {item.cover ? (
                   <div className="relative h-44 w-full overflow-hidden border-b border-border bg-secondary">
                     <Image
-                      src={item.cover}
+                      src={`${basePath}${item.cover}`}
                       alt=""
                       width={800}
                       height={450}

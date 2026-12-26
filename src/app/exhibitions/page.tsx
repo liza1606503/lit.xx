@@ -12,6 +12,9 @@ export const metadata = {
   title: "Новости — Слово и эпоха",
 };
 
+// basePath github.io/lit.xx/ для обложек (next/image его не подставляет).
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export default function NewsPage() {
   const freshPosts = posts.slice(0, 3);
 
@@ -53,7 +56,7 @@ export default function NewsPage() {
                 {post.cover ? (
                   <div className="relative h-40 w-full overflow-hidden border-b border-border bg-secondary">
                     <Image
-                      src={post.cover}
+                      src={`${basePath}${post.cover}`}
                       alt=""
                       width={800}
                       height={450}

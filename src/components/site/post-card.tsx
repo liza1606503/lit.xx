@@ -9,6 +9,10 @@ const typeLabel: Record<Post["type"], string> = {
   article: "Статья",
 };
 
+// Проект живёт на github.io/lit.xx/ — next/image (unoptimized) сам basePath
+// к src не добавляет, поэтому префиксуем обложки вручную.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export function PostCard({ post, className }: { post: Post; className?: string }) {
   return (
     <Link
@@ -23,7 +27,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
       {post.cover ? (
         <div className="relative h-44 w-full overflow-hidden border-b border-border bg-secondary">
           <Image
-            src={post.cover}
+            src={`${basePath}${post.cover}`}
             alt=""
             width={800}
             height={450}
