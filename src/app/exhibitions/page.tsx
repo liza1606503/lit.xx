@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { exhibitions } from "@/lib/content";
 import { newsArchive } from "@/lib/news-archive";
+import { newsArchive2 } from "@/lib/news-archive-2";
 import { posts } from "@/lib/posts";
 import {
   IconNewspaper,
@@ -94,8 +95,9 @@ export default function NewsPage() {
         </div>
       </section>
 
-      {/* Архив: пост-релиз прошедшей выставки */}
+      {/* Архив: пост-релизы прошедших выставок (друг за другом) */}
       <div dangerouslySetInnerHTML={{ __html: newsArchive }} />
+      <div dangerouslySetInnerHTML={{ __html: newsArchive2 }} />
 
       {/* Список */}
       <section className="border-b border-border">
