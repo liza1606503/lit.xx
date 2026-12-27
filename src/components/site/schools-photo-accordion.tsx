@@ -34,13 +34,15 @@ export function SchoolsPhotoAccordion({
               aria-expanded={open}
               className="flex w-full cursor-pointer select-none items-center justify-between gap-3 border-b-2 border-primary bg-primary/5 px-6 py-5 text-left transition-colors hover:bg-primary/10 md:px-8 md:py-6"
             >
-              <span className="font-display text-2xl leading-snug text-foreground md:text-3xl">
-                {school.name}
+              <span className="min-w-0">
+                <span className="block font-display text-2xl leading-snug text-foreground md:text-3xl">
+                  {school.name}
+                </span>
+                <span className="mt-1 block font-sans-ui text-xs uppercase tracking-widest text-muted-foreground">
+                  {school.date} · {school.gallery.length} фото
+                </span>
               </span>
               <span className="flex shrink-0 items-center gap-3">
-                <span className="font-mono text-xs text-muted-foreground">
-                  {school.gallery.length}
-                </span>
                 <IconArrowDown
                   size={16}
                   className={`text-primary transition-transform ${open ? "rotate-180" : ""}`}
