@@ -192,8 +192,8 @@ export function MicroQuiz({
           </h3>
         </div>
         <span className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-          {quiz.questions.length} вопроса · {quiz.questions.length} балл
-          {quiz.questions.length > 1 ? "а" : ""}
+          {plural(quiz.questions.length, "вопрос", "вопроса", "вопросов")} ·{" "}
+          {plural(quiz.questions.length, "балл", "балла", "баллов")}
         </span>
       </div>
 

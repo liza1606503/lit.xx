@@ -13,7 +13,13 @@ import {
   writeCachedLeaderboard,
   type LeaderboardSnapshot,
 } from "@/lib/leaderboard";
-import { TIERS, tierFor, nextTier } from "@/lib/tiers";
+import {
+  TIERS,
+  tierFor,
+  nextTier,
+  QUIZ_COUNT,
+  MAX_QUIZ_POINTS,
+} from "@/lib/tiers";
 import { AuthGatePlate } from "@/components/site/auth-plate";
 import { openAuthModal } from "@/components/site/auth-modal";
 import { Input } from "@/components/ui/input";
@@ -50,6 +56,19 @@ function formatWhen(ms: number): string {
   } catch {
     return "";
   }
+}
+
+// pluralPoints(21) === "21 балла", pluralPoints(98) === "98 баллов"
+function pluralPoints(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word =
+    mod10 === 1 && mod100 !== 11
+      ? "балл"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? "балла"
+        : "баллов";
+  return `${n} ${word}`;
 }
 
 export default function LeaderboardPage() {
@@ -305,8 +324,8 @@ export default function LeaderboardPage() {
                 </div>
                 {next ? (
                   <div className="mt-2 font-serif text-sm text-primary-foreground/85">
-                    до уровня «{next.name}» — {next.min - profile.totalPoints} балл
-                    {next.min - profile.totalPoints !== 1 ? "ов" : ""}
+                    до уровня «{next.name}» —{" "}
+                    {pluralPoints(next.min - profile.totalPoints)}
                   </div>
                 ) : (
                   <div className="mt-2 font-serif text-sm text-primary-foreground/85">
@@ -541,8 +560,10 @@ export default function LeaderboardPage() {
             Лестница чтения
           </h2>
           <p className="mt-2 max-w-2xl font-serif text-sm text-muted-foreground">
-            Каждый правильный ответ в микро-тесте — один балл. Чем больше
-            материалов освоено, тем выше уровень.
+            Каждый правильный ответ в микро-тесте — один балл. Всего в{" "}
+            {QUIZ_COUNT} тестах можно набрать {MAX_QUIZ_POINTS} баллов. Чем
+            больше материалов освоено, тем выше уровень — высший открывается
+            с 70% всех баллов.
           </p>
 
           <div className="mt-6 grid gap-2">
@@ -573,7 +594,9 @@ export default function LeaderboardPage() {
                         {t.name}
                       </span>
                       <span className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-                        от {t.min} баллов
+                        от {pluralPoints(t.min)}
+                        {t.min > 0 &&
+                          ` · ${Math.round((t.min / MAX_QUIZ_POINTS) * 100)}% всех баллов`}
                       </span>
                       {isCurrent && (
                         <span className="tag-stamp tag-stamp-filled !text-[10px]">
