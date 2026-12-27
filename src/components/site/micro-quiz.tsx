@@ -29,6 +29,16 @@ interface SavedResult {
   totalQuestions: number;
 }
 
+// Склонение существительного после числительного:
+// plural(3, "вопрос", "вопроса", "вопросов") === "вопроса".
+function plural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
+}
+
 export function MicroQuiz({
   contentId,
   contentType,
@@ -152,8 +162,10 @@ export function MicroQuiz({
             </h3>
           </div>
           <span className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-            {quiz.questions.length} вопроса · {quiz.questions.length} балл
-            {quiz.questions.length > 1 ? "а" : ""}
+            {quiz.questions.length}{" "}
+            {plural(quiz.questions.length, "вопрос", "вопроса", "вопросов")} ·{" "}
+            {quiz.questions.length}{" "}
+            {plural(quiz.questions.length, "балл", "балла", "баллов")}
           </span>
         </div>
         <div className="p-5">
@@ -191,7 +203,13 @@ export function MicroQuiz({
           <div className="flex flex-col gap-4">
             <p className="font-serif text-base leading-relaxed text-foreground">
               Короткий тест по материалу — на {quiz.questions.length}{" "}
-              вопроса. За каждый правильный ответ — один балл в ваш рейтинг.
+              {plural(
+                quiz.questions.length,
+                "вопрос",
+                "вопроса",
+                "вопросов",
+              )}
+              . За каждый правильный ответ — один балл в ваш рейтинг.
               Результат сохранится в вашем аккаунте.
             </p>
 
