@@ -48,8 +48,7 @@ export function SiteFooter() {
             </Link>
             <p className="mt-4 max-w-md font-serif text-sm leading-relaxed text-muted-foreground">
               Образовательная платформа о литературном процессе 1940–1970-х
-              годов. Посты-факты, подкасты, статьи и поп-ап выставки —
-              одна эпоха, несколько голосов.
+              годов. Посты-факты, подкасты, статьи и поп-ап выставки.
             </p>
           </div>
 

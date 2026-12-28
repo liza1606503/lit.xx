@@ -161,12 +161,6 @@ export function MicroQuiz({
               Микро-тест
             </h3>
           </div>
-          <span className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-            {quiz.questions.length}{" "}
-            {plural(quiz.questions.length, "вопрос", "вопроса", "вопросов")} ·{" "}
-            {quiz.questions.length}{" "}
-            {plural(quiz.questions.length, "балл", "балла", "баллов")}
-          </span>
         </div>
         <div className="p-5">
           <AuthGatePlate />
@@ -191,10 +185,6 @@ export function MicroQuiz({
             Микро-тест
           </h3>
         </div>
-        <span className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-          {plural(quiz.questions.length, "вопрос", "вопроса", "вопросов")} ·{" "}
-          {plural(quiz.questions.length, "балл", "балла", "баллов")}
-        </span>
       </div>
 
       <div className="p-5">
@@ -202,15 +192,14 @@ export function MicroQuiz({
         {phase === "intro" && (
           <div className="flex flex-col gap-4">
             <p className="font-serif text-base leading-relaxed text-foreground">
-              Короткий тест по материалу — на {quiz.questions.length}{" "}
+              Короткий тест по материалу на {quiz.questions.length}{" "}
               {plural(
                 quiz.questions.length,
                 "вопрос",
                 "вопроса",
                 "вопросов",
               )}
-              . За каждый правильный ответ — один балл в ваш рейтинг.
-              Результат сохранится в вашем аккаунте.
+              . За каждый правильный ответ один балл в ваш рейтинг.
             </p>
 
             {saved && (

@@ -37,7 +37,7 @@ const typeConfig: Record<
     color: "border-primary text-primary",
   },
   "exhibition-report": {
-    label: "Пост-релиз выставки",
+    label: "Выставка",
     Icon: IconContext,
     color: "border-accent text-accent",
   },

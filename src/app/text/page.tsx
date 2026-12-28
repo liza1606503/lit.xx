@@ -27,8 +27,7 @@ export default function TextPage() {
           </div>
           <p className="mt-4 max-w-2xl font-serif text-base leading-relaxed text-foreground/70">
             Видеоподкаст по ключевому тексту или автору 1940–1970-х: разбор
-            произведения, контекст эпохи, архивные записи. Смотрите на сайте или
-            открывайте на RuTube.
+            произведения, контекст эпохи, архивные записи.
           </p>
         </div>
       </section>

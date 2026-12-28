@@ -33,7 +33,7 @@ export default function NewsPage() {
             </span>
           </div>
           <h1 className="mt-3 font-display text-5xl text-foreground md:text-6xl">
-            Анонсы и пост-релизы
+            Выставки и последние публикации
           </h1>
         </div>
       </section>
@@ -97,7 +97,7 @@ export default function NewsPage() {
         </div>
       </section>
 
-      {/* Архив: пост-релизы прошедших выставок (друг за другом) */}
+      {/* Архив: прошедшие выставки (друг за другом) */}
       <div dangerouslySetInnerHTML={{ __html: newsArchive }} />
       <div dangerouslySetInnerHTML={{ __html: newsArchive2 }} />
 

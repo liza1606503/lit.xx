@@ -17,7 +17,6 @@ import {
   TIERS,
   tierFor,
   nextTier,
-  QUIZ_COUNT,
   MAX_QUIZ_POINTS,
 } from "@/lib/tiers";
 import { AuthGatePlate } from "@/components/site/auth-plate";
@@ -206,10 +205,6 @@ export default function LeaderboardPage() {
               <h1 className="mt-3 font-display text-5xl text-foreground md:text-6xl">
                 {profile.name}
               </h1>
-              <p className="mt-2 font-serif text-base text-muted-foreground">
-                Рейтинг сохраняется в аккаунте — доступен с любого устройства
-                после входа.
-              </p>
             </>
           )}
 
@@ -397,10 +392,6 @@ export default function LeaderboardPage() {
             <h2 className="mt-3 font-display text-3xl text-foreground md:text-4xl">
               Рейтинг читателей
             </h2>
-            <p className="mt-2 max-w-2xl font-serif text-sm text-muted-foreground">
-              Десять лучших — по баллам за микро-тесты. Баллы начисляются на
-              сервере, поэтому список одинаков на всех устройствах.
-            </p>
 
             {top === null && topFailed ? (
               <div className="mt-6 border border-dashed border-border bg-card p-6 text-center">
@@ -560,10 +551,8 @@ export default function LeaderboardPage() {
             Лестница чтения
           </h2>
           <p className="mt-2 max-w-2xl font-serif text-sm text-muted-foreground">
-            Каждый правильный ответ в микро-тесте — один балл. Всего в{" "}
-            {QUIZ_COUNT} тестах можно набрать {MAX_QUIZ_POINTS} баллов. Чем
-            больше материалов освоено, тем выше уровень — высший открывается
-            с 70% всех баллов.
+            Каждый правильный ответ в микро-тесте равен одному баллу. Чем
+            больше материалов освоено, тем выше уровень.
           </p>
 
           <div className="mt-6 grid gap-2">
@@ -624,8 +613,7 @@ export default function LeaderboardPage() {
               Отображаемое имя
             </h2>
             <p className="mt-2 max-w-2xl font-serif text-sm text-muted-foreground">
-              Как вас видят другие читатели в общем рейтинге. Хранится в базе —
-              меняется с любого устройства.
+              Как вас видят другие читатели в общем рейтинге.
             </p>
             {profile.login && (
               <p className="mt-1 font-sans-ui text-xs uppercase tracking-widest text-muted-foreground">
