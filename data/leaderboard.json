@@ -1,6 +1,12 @@
 {
-  "updatedAt": "2026-12-11T20:31:56.617Z",
+  "updatedAt": "2026-12-28T09:05:54.516Z",
   "entries": [
+    {
+      "id": "67204dd3-b688-426a-a467-dd47f2528173",
+      "name": "Panic14",
+      "totalPoints": 52,
+      "testsPassed": 15
+    },
     {
       "id": "c6085479-e10a-43bf-8aa0-03a5cc030622",
       "name": "к1ра",
@@ -16,44 +22,44 @@
     {
       "id": "3ce5f4bc-384f-426b-808e-83109cbc3dd8",
       "name": "chaika",
-      "totalPoints": 38,
+      "totalPoints": 44,
+      "testsPassed": 6
+    },
+    {
+      "id": "3490f670-e472-4437-8cd2-e3c6246257eb",
+      "name": "qwer",
+      "totalPoints": 44,
+      "testsPassed": 6
+    },
+    {
+      "id": "3b2aaaf6-5230-4cf0-b62a-f6f534f8996c",
+      "name": "брумма",
+      "totalPoints": 32,
+      "testsPassed": 4
+    },
+    {
+      "id": "16f3a947-1384-40e1-80a2-2e6991cb92a8",
+      "name": "супер-вишня-666",
+      "totalPoints": 31,
       "testsPassed": 5
     },
     {
-      "id": "bc833cb4-a442-49bb-8a48-30487e63729b",
-      "name": "Герда",
-      "totalPoints": 5,
-      "testsPassed": 1
+      "id": "e10dd12d-6ab5-4abb-9ddc-06cbcb6dfac5",
+      "name": "карма",
+      "totalPoints": 26,
+      "testsPassed": 6
     },
     {
-      "id": "a8034a0d-8a62-49a7-aeed-1cb81608d446",
-      "name": "the",
-      "totalPoints": 0,
-      "testsPassed": 0
+      "id": "345a44c6-6dc9-45a7-919e-5a9cc64d983d",
+      "name": "мия",
+      "totalPoints": 25,
+      "testsPassed": 6
     },
     {
-      "id": "953168d9-252a-40a5-b022-a6d170c2fcb5",
-      "name": "сюся",
-      "totalPoints": 0,
-      "testsPassed": 0
-    },
-    {
-      "id": "263660ea-738e-4830-a2ed-d3ccaa196784",
-      "name": "Читатель",
-      "totalPoints": 0,
-      "testsPassed": 0
-    },
-    {
-      "id": "4cf178ec-d9be-4555-a5a2-f8844a48e4c5",
-      "name": "Читатель",
-      "totalPoints": 0,
-      "testsPassed": 0
-    },
-    {
-      "id": "17288f83-4bdd-4b48-8a5c-85eae17ebf46",
-      "name": "Читатель",
-      "totalPoints": 0,
-      "testsPassed": 0
+      "id": "17d482e5-5cc6-442d-8ec0-52b878561fca",
+      "name": "смирнoff",
+      "totalPoints": 25,
+      "testsPassed": 6
     }
   ]
 }
